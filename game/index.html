@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>THE RESTORER'S LEDGER — 96 Paintings, 864 Slips, 12 Halls, 4 Suspects</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD Bar: title, painting index 61/96, SCORE/STREAK/HINTS/TIME, 4 tools & navigation -->
+    <header id="hud-bar" class="hud-bar">
+      <div class="brand-cluster">
+        <span class="brand-crest" aria-hidden="true">RL</span>
+        <div class="brand-copy">
+          <h1 class="brand-title">THE RESTORER'S LEDGER</h1>
+          <span id="hud-hall-sub" class="brand-sub">Hall VIII · Harbor Archives</span>
+        </div>
+        <span id="hud-painting-badge" class="painting-badge">61 / 96</span>
+        <span id="hud-mode-badge" class="mode-badge">STORY</span>
+      </div>
+
+      <div class="metrics-cluster" aria-label="Session Metrics">
+        <div class="metric-box">
+          <span class="metric-label">SCORE</span>
+          <strong id="hud-score" class="metric-value">0</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">STREAK</span>
+          <strong id="hud-streak" class="metric-value accent-gold">×0</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">HINTS</span>
+          <strong id="hud-hints" class="metric-value accent-emerald">3</strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">TIME</span>
+          <strong id="hud-time" class="metric-value">04:00</strong>
+        </div>
+      </div>
+
+      <div class="tools-cluster" aria-label="Restoration Tools">
+        <button id="btn-tool-uv" class="tool-btn" data-tool="uv" title="UV Lamp [1]">[1] UV</button>
+        <button id="btn-tool-loupe" class="tool-btn" data-tool="loupe" title="2.6× Loupe [2]">[2] LOUPE</button>
+        <button id="btn-tool-ledger" class="tool-btn" data-tool="ledger" title="Full Ledger [3]">[3] LEDGER</button>
+        <button id="btn-tool-accuse" class="tool-btn tool-accuse" data-tool="accuse" title="Accuse Forger [4]">[4] ACCUSE</button>
+        <button id="btn-hint" class="tool-btn tool-hint" title="Conservator Hint [H]">HINT</button>
+        <button id="btn-gallery" class="tool-btn tool-nav" title="12 Halls Gallery [G]">HALLS</button>
+      </div>
+    </header>
+
+    <!-- Forger 45s Erasure Warning Banner -->
+    <section id="erase-banner" class="erase-banner" aria-live="polite">
+      <div class="erase-left">
+        <span class="erase-icon">⚠</span>
+        <span id="erase-message" class="erase-message">FORGER WATCHING — Log slips and indict before the 45s erasure sweep strikes</span>
+      </div>
+      <div class="erase-right">
+        <div class="erase-bar-track">
+          <div id="erase-bar-fill" class="erase-bar-fill" style="width: 68%;"></div>
+        </div>
+        <strong id="erase-countdown" class="erase-countdown">00:45</strong>
+      </div>
+    </section>
+
+    <!-- Main Workbench Stage: Dual 85%+ Canvases + Inline Parchment Ledger Strip -->
+    <main id="workbench" class="workbench">
+      <section class="canvas-stage" aria-label="Original vs Forgery Dual Comparison">
+        <figure class="painting-frame frame-original">
+          <canvas id="canvas-original" width="556" height="416" aria-label="Original museum painting"></canvas>
+        </figure>
+        <div class="center-divider" aria-hidden="true">
+          <span class="vs-medallion">VS</span>
+        </div>
+        <figure class="painting-frame frame-forgery">
+          <canvas id="canvas-forgery" width="556" height="416" aria-label="Suspected forgery copy"></canvas>
+        </figure>
+      </section>
+
+      <!-- Inline Open Parchment Restorer's Ledger + Prominent Remaining Counter -->
+      <section class="ledger-strip" aria-label="Restorer's Ledger Log">
+        <div class="parchment-panel">
+          <div class="parchment-head">
+            <span id="ledger-case-title" class="parchment-title">RESTORER'S LEDGER · CASE #61 — HARBOR WATER TOWER AT DUSK</span>
+            <span id="ledger-found-pill" class="parchment-pill">4 / 9 LOGGED</span>
+          </div>
+          <ul id="ledger-entries" class="ledger-entries"></ul>
+        </div>
+        <aside class="remaining-card">
+          <div id="remaining-big" class="remaining-big">5 DIFFERENCES LEFT</div>
+          <div id="remaining-pips" class="remaining-pips" aria-hidden="true"></div>
+          <div id="remaining-sub" class="remaining-sub">Click differences on either frame · Keys: 1-4 tools · H hint · G halls</div>
+        </aside>
+      </section>
+    </main>
+
+    <!-- Bottom Suspect Fingerprint Cards + Master Scale Strip -->
+    <footer class="bottom-dock">
+      <section id="suspect-cards" class="suspect-grid" aria-label="Four Master Forger Suspects"></section>
+      <div class="scale-band">
+        96 PAINTINGS · 864 SLIPS · 12 HALLS · 4 SUSPECTS · 12 FORGERY TYPES · 288 STARS · 36 MEDALS · 6 MODES · 4 TOOLS
+      </div>
+    </footer>
+
+    <!-- Full-frame Overlay Views: 12 Halls Gallery Map / Accuse Tribunal / Verdict / Medals / Ledger -->
+    <div id="overlay-layer" class="overlay-layer hidden" role="dialog" aria-modal="true"></div>
+  </div>
+  <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
