@@ -28,7 +28,10 @@
 3. `screenshots/3-accuse-verdict.jpg` — Forensic Tribunal Verdict (`?shot=verdict&seed=6108`) showing all 9/9 slips verified, 4 suspect signature distribution bars, V. Moretti indictment stamp, and 3/3 mastery stars.
 4. `screenshots/4-uv-loupe-closeup.jpg` — 365nm UV Lamp fluorescence scan + synchronized 2.6× brass Loupe close-up (`?shot=uv&seed=6108`).
 
-## 3. Gate & Packaging Integrity
+## 3. Exhaustive 96-Painting × 864-Slip QA & Gate Integrity
+- **Deduction Uniqueness**: 96 / 96 paintings verified `unique` culprit lead (`0 ties`, `0 wrong`), every painting ≥60% dominant culprit share.
+- **Pixel Visibility & Hit-Zone Coverage**: 864 / 864 individual slips verified in headless Chromium via per-slip pixel diff (`0 invisible slips`, `0 uncovered hitZones`).
+- **Gameplay Guards**: Zero-diff indictment blocked, repeat post-verdict scoring blocked, strict timer expiry locks scoring, `[3]`/`[4]` redact unfound slips, `?shot=` staging isolated from `localStorage`, Gallery mode selection isolated from active play, Daily Seed locked to UTC date seed, Endless uses non-sequential shuffle, 2P Hotseat displays per-player scores and winner, erasures renumber ledger sequentially (`1..K`).
 - Offline static `game/` with zero external network requests, zero console errors, zero page errors.
 - `vendor/makefun-game.ts` byte-for-byte identical to official competition kit (`sha256: dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129`).
 - Root `main.ts` authored in-session; dual runs produce byte-identical `/output/dossier.json`.

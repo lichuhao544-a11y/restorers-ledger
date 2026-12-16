@@ -1,18 +1,12 @@
 /**
  * THE RESTORER'S LEDGER — Application Bootstrap, Input Controller & Animation Loop
  *
- * Wires together:
- *   - constants.js (scale metrics, 4 suspects, 12 forgery types, 36 medals, 6 modes, 4 tools)
- *   - catalog.js (12 museum halls, 96 paintings, 864 slips, 288 stars)
- *   - scene-builder.js + artwork-themes.js + canvas-renderer.js (paired oil canvases, UV lamp, 2.6× loupe)
- *   - state.js + suspect-engine.js + audio.js + ui-views.js + shots.js
- *
  * Controls:
- *   Mouse Click  — Mark difference on either ORIGINAL or FORGERY canvas
- *   1 / 2 / 3 / 4 — Toggle UV Lamp, 2.6× Loupe, Full Ledger, or Accuse Tribunal
- *   H            — Use Conservator Hint
- *   G            — Open 12 Halls Gallery Map
- *   Escape       — Return to active restoration bench
+ *   Mouse Click   — Mark difference on either ORIGINAL or FORGERY canvas
+ *   1 / 2 / 3 / 4 — Toggle UV Lamp, 2.6× Loupe, Spoiler-Free Ledger, or Accuse Tribunal / Verdict
+ *   H             — Use Conservator Hint
+ *   G             — Open 12 Halls Gallery Map
+ *   Escape        — Return to active restoration bench
  */
 
 import { createAudioEngine } from './audio.js';
@@ -42,10 +36,13 @@ function bootstrap() {
 
   const ui = createUiViews({
     closeOverlay() {
+      // Returning to bench preserves active mode without adopting unlaunched pendingModeId
+      state.pendingModeId = state.modeId;
       state.view = 'play';
       ui.forceOverlayRefresh();
     },
     openGallery() {
+      state.pendingModeId = state.modeId;
       state.view = 'gallery';
       ui.forceOverlayRefresh();
     },
@@ -54,11 +51,17 @@ function bootstrap() {
       ui.forceOverlayRefresh();
     },
     openAccuse() {
-      state.view = 'accuse';
+      state.view = state.caseSettled ? 'verdict' : 'accuse';
       ui.forceOverlayRefresh();
     },
-    setMode(modeId) {
-      state.modeId = modeId;
+    selectPendingMode(modeId) {
+      // Stage mode choice cleanly without mutating an in-progress case until launched
+      state.pendingModeId = modeId;
+      ui.forceOverlayRefresh();
+    },
+    startPendingMode() {
+      const targetId = state.pendingModeId === 'daily' ? null : state.painting.id;
+      controller.startPainting(targetId, state.pendingModeId);
       ui.forceOverlayRefresh();
     },
     selectHall(hallId) {
@@ -66,7 +69,16 @@ function bootstrap() {
       ui.forceOverlayRefresh();
     },
     openPainting(paintingId) {
-      controller.startPainting(paintingId, state.modeId);
+      controller.startPainting(paintingId, state.pendingModeId);
+      ui.forceOverlayRefresh();
+    },
+    nextPainting() {
+      const nextId = controller.pickNextPaintingId();
+      controller.startPainting(nextId, state.modeId);
+      ui.forceOverlayRefresh();
+    },
+    replayPainting() {
+      controller.startPainting(state.painting.id, state.modeId);
       ui.forceOverlayRefresh();
     },
     submitAccusation(suspectId) {
@@ -89,24 +101,24 @@ function bootstrap() {
       state.view = state.view === 'ledger_modal' ? 'play' : 'ledger_modal';
       audio.playTool(state.view === 'ledger_modal');
     } else if (toolId === 'accuse') {
-      state.view = state.view === 'accuse' ? 'play' : 'accuse';
-      audio.playTool(state.view === 'accuse');
+      const targetView = state.caseSettled ? 'verdict' : 'accuse';
+      state.view = state.view === targetView ? 'play' : targetView;
+      audio.playTool(state.view === targetView);
     }
     ui.forceOverlayRefresh();
   }
 
-  // Bind HUD buttons
   document.getElementById('btn-tool-uv').addEventListener('click', () => toggleTool('uv'));
   document.getElementById('btn-tool-loupe').addEventListener('click', () => toggleTool('loupe'));
   document.getElementById('btn-tool-ledger').addEventListener('click', () => toggleTool('ledger'));
   document.getElementById('btn-tool-accuse').addEventListener('click', () => toggleTool('accuse'));
   document.getElementById('btn-hint').addEventListener('click', () => controller.useHint());
   document.getElementById('btn-gallery').addEventListener('click', () => {
+    state.pendingModeId = state.modeId;
     state.view = state.view === 'gallery' ? 'play' : 'gallery';
     ui.forceOverlayRefresh();
   });
 
-  // Bind both paired canvases for synchronized mouse inspection & difference clicks
   for (const [canvas, side] of [
     [origCanvas, 'original'],
     [forgCanvas, 'forgery'],
@@ -126,7 +138,6 @@ function bootstrap() {
     });
   }
 
-  // Keyboard shortcuts for fast desktop play
   window.addEventListener('keydown', (e) => {
     if (e.key === '1') toggleTool('uv');
     else if (e.key === '2') toggleTool('loupe');
@@ -134,9 +145,11 @@ function bootstrap() {
     else if (e.key === '4') toggleTool('accuse');
     else if (e.key === 'h' || e.key === 'H') controller.useHint();
     else if (e.key === 'g' || e.key === 'G') {
+      state.pendingModeId = state.modeId;
       state.view = state.view === 'gallery' ? 'play' : 'gallery';
       ui.forceOverlayRefresh();
     } else if (e.key === 'Escape') {
+      state.pendingModeId = state.modeId;
       state.view = 'play';
       state.activeTool = null;
       state.loupePinned = null;
@@ -144,7 +157,6 @@ function bootstrap() {
     }
   });
 
-  // Check URL query parameters for deterministic screenshot staging (?shot=cover|gallery|verdict|uv)
   const params = new URLSearchParams(window.location.search);
   const shot = params.get('shot');
   const seedParam = Number(params.get('seed'));
@@ -153,11 +165,9 @@ function bootstrap() {
     controller.startPainting(61, 'story', Number.isFinite(seedParam) && seedParam > 0 ? seedParam : null);
   }
 
-  // Render immediately so automated screenshot captures see a settled first frame
   ui.update(state, controller.getSummaryStats());
   renderer.render(state, 1.25);
 
-  // Expose read-only test handle for local QA verification
   window.__LEDGER_APP__ = { state, controller };
 
   if (frozenShot) return;

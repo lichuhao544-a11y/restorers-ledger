@@ -133,18 +133,23 @@ export function createCanvasRenderer(origCanvas, forgCanvas) {
       }
       ctx.restore();
 
-      // UV beam bezel ring & nanometer readout
+      // UV beam bezel ring & nanometer readout (positioned clear of inner slip tags)
       ctx.strokeStyle = '#b48bff';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(px, py, beamR, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(20, 10, 44, 0.85)';
-      ctx.fillRect(px - 44, py + beamR - 14, 88, 18);
-      ctx.fillStyle = '#c4a7ff';
+      const tagY = Math.min(H - 22, py + beamR - 4);
+      ctx.fillStyle = 'rgba(20, 10, 44, 0.92)';
+      ctx.fillRect(px - 46, tagY, 92, 18);
+      ctx.strokeStyle = '#b48bff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - 46, tagY, 92, 18);
+      ctx.fillStyle = '#d4beff';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('UV 365nm SCAN', px, py + beamR - 2);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('UV 365nm SCAN', px, tagY + 9.5);
     }
 
     // 2. Hint Radar Pulse on active hint target

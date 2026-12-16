@@ -1,16 +1,16 @@
 /**
- * THE RESTORER'S LEDGER — Deterministic Screenshot Scene Stager (?shot=cover|gallery|verdict|uv)
+ * THE RESTORER'S LEDGER — Isolated Deterministic Screenshot Scene Stager (?shot=cover|gallery|verdict|uv)
  *
- * Drives the real game rules and state engine into 4 deterministic inspection frames:
- *   1. cover   -> Painting 61/96, 4 logged slips, 5 differences left, 14s erasure warning active
- *   2. gallery -> 12 Museum Halls overview map with curated progression & 288-star ledger
- *   3. verdict -> All 9 slips of Case #61 verified, V. Moretti indicted with 3/3 mastery stars
- *   4. uv      -> 365nm UV Lamp fluorescence beam + synchronized 2.6× brass Loupe close-up
+ * Validates shot name up front, runs on a fresh detached in-memory progress object with persistence
+ * disabled so visiting any ?shot= URL NEVER writes to or pollutes the player's localStorage save.
  */
 
 import { PAINTINGS } from './catalog.js';
+import { createInitialProgress } from './state.js';
 
-function seedDemoMuseumProgress(progress) {
+const VALID_SHOTS = new Set(['cover', 'gallery', 'verdict', 'uv']);
+
+function seedDetachedDemoProgress(progress) {
   for (const p of PAINTINGS) {
     if (p.id < 61) {
       progress.starsByPainting[p.id] = p.id % 5 === 0 ? 2 : 3;
@@ -25,24 +25,28 @@ function seedDemoMuseumProgress(progress) {
 }
 
 export function stageShot(shotName, controller, seedOverride) {
+  if (!VALID_SHOTS.has(shotName)) return false;
+
   const { state } = controller;
   const seed = Number.isFinite(seedOverride) && seedOverride > 0 ? seedOverride : 6108;
 
-  // Always start from Painting #61 ("Harbor Water Tower at Dusk") with deterministic seed
+  // Isolate screenshot staging completely from browser localStorage
+  state.persistEnabled = false;
+  state.progress = createInitialProgress();
+  seedDetachedDemoProgress(state.progress);
+
   controller.startPainting(61, 'story', seed);
-  seedDemoMuseumProgress(state.progress);
 
   if (shotName === 'cover') {
     state.score = 13250;
     state.streak = 0;
-    // Log first 4 slips through real game rules so ledger, rings & suspect pips reflect authentic state
     for (let i = 0; i < 4; i += 1) {
       controller.logSlip(state.slips[i], null);
     }
     state.hintsLeft = 3;
     state.timeLeft = 138; // 02:18
-    state.eraseTimer = 14; // 00:14 / 00:45 — intense visible countdown pressure
-    state.eraseTargetId = state.slips[2].id; // #3 pier crane hook targeted by forger
+    state.eraseTimer = 14; // 00:14 / 00:45
+    state.eraseTargetId = state.slips[2].id; // #3 pier crane hook
     state.activeTool = null;
     state.loupePinned = null;
     state.view = 'play';
@@ -77,7 +81,6 @@ export function stageShot(shotName, controller, seedOverride) {
     state.timeLeft = 112;
     state.eraseTimer = 22;
     state.eraseTargetId = state.slips[2].id;
-    // Aim UV 365nm lamp squarely over lighthouse + crane while pinning 2.6× Loupe on water tank hoops
     state.activeTool = 'uv';
     state.pointer = { x: 466, y: 196, inside: true, side: 'forgery' };
     state.loupePinned = { x: 102, y: 158 };

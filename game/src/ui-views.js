@@ -1,64 +1,36 @@
 /**
- * THE RESTORER'S LEDGER — HUD, Ledger, Suspect Cards & Modal Views Renderer
+ * THE RESTORER'S LEDGER — HUD, Spoiler-Free Ledger, Suspect Cards & Tribunal Views Renderer
  *
- * Updates all non-canvas UI regions with zero external dependencies:
- *   - Top HUD (61/96, SCORE, STREAK, HINTS, TIME, 4 tool states)
- *   - 45-second Forger Erasure warning banner & countdown bar
- *   - Inline parchment Restorer's Ledger log ("water tank hoops: 3 → 2") + large remaining counter
- *   - Bottom 4 suspect fingerprint cards with custom SVG silhouettes and 4-pip meters
- *   - Fullscreen overlays: 12 Halls Gallery Map (96 paintings / 288 stars / 6 modes / 36 medals),
- *     Suspect Accusation Tribunal, and Case Closed Verdict screen
+ * Enforces:
+ *   - Unfound slips are strictly redacted in [3] Ledger and [4] Accuse views (no spoilers)
+ *   - INDICT buttons stay disabled until every slip is logged; closed cases show read-only verdict
+ *   - Dynamic audit summary & curator medals read directly from real state/progress (no hardcoded values)
+ *   - 2P Hotseat displays live per-player scores, turn indicator, and match winner on verdict
+ *   - Gallery mode selection uses pendingModeId without mutating an active case until launched
  */
 
-import { getHallById, getPaintingsInHall, HALLS, PAINTINGS } from './catalog.js';
-import { getSuspectById, MEDALS, MODES, SUSPECTS } from './constants.js';
+import { getHallById, getPaintingsInHall, HALLS } from './catalog.js';
+import { getSuspectById, MEDALS, MODES } from './constants.js';
+import { getDailySeedInfo } from './rng.js';
 import { evaluateSuspects } from './suspect-engine.js';
 
 function formatClock(sec) {
   const s = Math.max(0, Math.ceil(sec));
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Crisp original vector silhouette medallion for each of the 4 master forgers. */
 function suspectAvatarSvg(suspect) {
-  const accent = suspect.accent;
+  const a = suspect.accent;
   if (suspect.id === 'moretti') {
-    // Eraser: collared coat & angled erasure knife silhouette
-    return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-      <circle cx="18" cy="12" r="6" fill="${accent}" opacity="0.9"/>
-      <path d="M7 31 C8 22, 28 22, 29 31 Z" fill="${accent}" opacity="0.85"/>
-      <path d="M10 10 L26 10 L23 5 L13 5 Z" fill="#f5d888"/>
-      <line x1="25" y1="21" x2="32" y2="14" stroke="#f5d888" stroke-width="2.2"/>
-    </svg>`;
+    return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="12" r="6" fill="${a}" opacity="0.9"/><path d="M7 31 C8 22, 28 22, 29 31 Z" fill="${a}" opacity="0.85"/><path d="M10 10 L26 10 L23 5 L13 5 Z" fill="#f5d888"/><line x1="25" y1="21" x2="32" y2="14" stroke="#f5d888" stroke-width="2.2"/></svg>`;
   }
   if (suspect.id === 'kessler') {
-    // Overpainter: beret & fine brush
-    return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-      <circle cx="18" cy="13" r="6" fill="${accent}" opacity="0.9"/>
-      <path d="M8 31 C9 22, 27 22, 28 31 Z" fill="${accent}" opacity="0.85"/>
-      <ellipse cx="17" cy="7" rx="9" ry="3.5" fill="#f5d888"/>
-      <line x1="26" y1="24" x2="32" y2="11" stroke="#fff0c2" stroke-width="2"/>
-    </svg>`;
+    return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="13" r="6" fill="${a}" opacity="0.9"/><path d="M8 31 C9 22, 27 22, 28 31 Z" fill="${a}" opacity="0.85"/><ellipse cx="17" cy="7" rx="9" ry="3.5" fill="#f5d888"/><line x1="26" y1="24" x2="32" y2="11" stroke="#fff0c2" stroke-width="2"/></svg>`;
   }
   if (suspect.id === 'delacroix') {
-    // Alchemist: monocle & pigment droplet
-    return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-      <circle cx="18" cy="12" r="6" fill="${accent}" opacity="0.9"/>
-      <path d="M8 31 C9 22, 27 22, 28 31 Z" fill="${accent}" opacity="0.85"/>
-      <circle cx="20" cy="12" r="2.6" fill="none" stroke="#fff0c2" stroke-width="1.5"/>
-      <path d="M29 14 C31 18, 32 20, 29 22 C26 20, 27 18, 29 14 Z" fill="#5ce8c6"/>
-    </svg>`;
+    return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="12" r="6" fill="${a}" opacity="0.9"/><path d="M8 31 C9 22, 27 22, 28 31 Z" fill="${a}" opacity="0.85"/><circle cx="20" cy="12" r="2.6" fill="none" stroke="#fff0c2" stroke-width="1.5"/><path d="M29 14 C31 18, 32 20, 29 22 C26 20, 27 18, 29 14 Z" fill="#5ce8c6"/></svg>`;
   }
-  // Vance: tilted compass spectacles
-  return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-    <circle cx="18" cy="12" r="6" fill="${accent}" opacity="0.9"/>
-    <path d="M8 31 C9 22, 27 22, 28 31 Z" fill="${accent}" opacity="0.85"/>
-    <polygon points="18,3 22,7 14,7" fill="#f5d888"/>
-    <circle cx="29" cy="18" r="4" fill="none" stroke="#d8c2ff" stroke-width="1.8"/>
-    <line x1="29" y1="14" x2="32" y2="18" stroke="#f5d888" stroke-width="1.6"/>
-  </svg>`;
+  return `<svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="12" r="6" fill="${a}" opacity="0.9"/><path d="M8 31 C9 22, 27 22, 28 31 Z" fill="${a}" opacity="0.85"/><polygon points="18,3 22,7 14,7" fill="#f5d888"/><circle cx="29" cy="18" r="4" fill="none" stroke="#d8c2ff" stroke-width="1.8"/><line x1="29" y1="14" x2="32" y2="18" stroke="#f5d888" stroke-width="1.6"/></svg>`;
 }
 
 export function createUiViews(actions) {
@@ -101,9 +73,12 @@ export function createUiViews(actions) {
 
     elHallSub.textContent = `Hall ${hall.roman} · ${hall.name}`;
     elPaintBadge.textContent = `PAINTING ${state.painting.id}/96`;
-    elModeBadge.textContent = state.modeId === 'hotseat'
-      ? `2P: P${state.hotseatTurn + 1}`
-      : mode.name.toUpperCase();
+    elModeBadge.textContent =
+      state.modeId === 'hotseat'
+        ? `2P P${state.hotseatTurn + 1} · A:${state.hotseatScores[0]} B:${state.hotseatScores[1]}`
+        : state.modeId === 'daily' && state.dailyDate
+          ? `DAILY ${state.dailyDate}`
+          : mode.name.toUpperCase();
     elScore.textContent = state.score.toLocaleString('en-US');
     elStreak.textContent = `×${state.streak}`;
     elHints.textContent = String(state.hintsLeft);
@@ -115,24 +90,27 @@ export function createUiViews(actions) {
     btnLedger.classList.toggle('active', state.view === 'ledger_modal');
     btnAccuse.classList.toggle('active', state.view === 'accuse' || state.view === 'verdict');
 
-    // Forger 45s Erasure Warning Banner
     const targetSlip = state.slips.find((s) => s.id === state.eraseTargetId && s.found);
     const pct = Math.max(0, Math.min(100, (state.eraseTimer / state.eraseInterval) * 100));
     elEraseFill.style.width = `${pct.toFixed(1)}%`;
     elEraseClock.textContent = `${formatClock(state.eraseTimer)} / ${formatClock(state.eraseInterval)}`;
 
-    if (targetSlip && remaining > 0) {
+    if (state.timedOut) {
+      elEraseBanner.classList.remove('calm');
+      elEraseMsg.textContent = `AUDIT CLOCK EXPIRED ON CASE #${state.painting.id}/96 — RETRY OR SELECT ANOTHER PAINTING`;
+    } else if (targetSlip && remaining > 0) {
       elEraseBanner.classList.remove('calm');
       elEraseMsg.textContent = `FORGER ERASING FIND #${targetSlip.foundOrder} IN ${formatClock(state.eraseTimer)} — "${targetSlip.logText}" · FINISH ALL ${state.slips.length} TO LOCK LEDGER`;
     } else if (remaining === 0) {
       elEraseBanner.classList.add('calm');
-      elEraseMsg.textContent = `ALL ${state.slips.length} SLIPS LOCKED IN LEDGER — OPEN [4] ACCUSE TO NAME THE FORGER`;
+      elEraseMsg.textContent = state.caseSettled
+        ? `CASE #${state.painting.id}/96 CLOSED — OPEN [4] VERDICT OR START NEXT PAINTING`
+        : `ALL ${state.slips.length} SLIPS LOCKED IN LEDGER — OPEN [4] ACCUSE TO NAME THE FORGER`;
     } else {
       elEraseBanner.classList.add('calm');
       elEraseMsg.textContent = `FORGER ERASURE ARMED (${state.eraseInterval}s CYCLE) — Spot your first slip to begin the forensic ledger`;
     }
 
-    // Inline Parchment Restorer's Ledger
     elLedgerTitle.textContent = `RESTORER'S LEDGER · CASE #${state.painting.id} — ${state.painting.title.toUpperCase()}`;
     elLedgerPill.textContent = `${foundSlips.length} / ${state.slips.length} LOGGED`;
 
@@ -161,36 +139,28 @@ export function createUiViews(actions) {
     }
     elLedgerEntries.innerHTML = rowsHtml.join('');
 
-    // Large Remaining Differences Counter
     elRemBig.textContent = remaining === 1 ? '1 DIFFERENCE LEFT' : `${remaining} DIFFERENCES LEFT`;
     elRemPips.innerHTML = state.slips
-      .map((s) => {
-        const cls = s.found ? (s.id === state.eraseTargetId ? 'rem-pip threatened' : 'rem-pip found') : 'rem-pip';
-        return `<span class="${cls}"></span>`;
-      })
+      .map((s) => `<span class="${s.found ? (s.id === state.eraseTargetId ? 'rem-pip threatened' : 'rem-pip found') : 'rem-pip'}"></span>`)
       .join('');
     elRemSub.textContent =
-      state.activeTool === 'uv'
-        ? 'UV 365nm active · Move beam over forgery to reveal mineral retouch'
-        : state.activeTool === 'loupe' || state.loupePinned
-          ? '2.6× Twin Loupe synced on both plates · Click anomaly to stamp'
-          : 'Click anomaly on ORIGINAL or FORGERY · [1] UV · [2] Loupe · [H] Hint';
+      state.modeId === 'hotseat'
+        ? `2P Hotseat · Restorer A: ${state.hotseatScores[0]} (${state.hotseatFinds[0]}) vs Restorer B: ${state.hotseatScores[1]} (${state.hotseatFinds[1]})`
+        : state.activeTool === 'uv'
+          ? 'UV 365nm active · Move beam over forgery to reveal mineral retouch'
+          : state.activeTool === 'loupe' || state.loupePinned
+            ? '2.6× Twin Loupe synced on both plates · Click anomaly to stamp'
+            : 'Click anomaly on ORIGINAL or FORGERY · [1] UV · [2] Loupe · [H] Hint';
 
-    // Bottom 4 Suspect Fingerprint Cards
     const profiles = evaluateSuspects(state.slips);
     elSuspectGrid.innerHTML = profiles
       .map((prof) => {
         const pipsHtml = [0, 1, 2, 3]
-          .map((idx) => {
-            const filled = idx < prof.pips;
-            return `<span class="s-pip ${filled ? 'filled' : ''}" style="${filled ? `background:${prof.accent}` : ''}"></span>`;
-          })
+          .map((idx) => `<span class="s-pip ${idx < prof.pips ? 'filled' : ''}" style="${idx < prof.pips ? `background:${prof.accent}` : ''}"></span>`)
           .join('');
         return `
-          <div class="suspect-card ${prof.isLeading ? 'leading' : ''}" data-accuse-id="${prof.id}" title="Click to inspect or indict ${prof.name}">
-            <div class="suspect-portrait" style="background:${prof.badgeBg};border-color:${prof.accent}">
-              ${suspectAvatarSvg(prof)}
-            </div>
+          <div class="suspect-card ${prof.isLeading ? 'leading' : ''}" data-accuse-id="${prof.id}" title="Open suspect dossier / tribunal">
+            <div class="suspect-portrait" style="background:${prof.badgeBg};border-color:${prof.accent}">${suspectAvatarSvg(prof)}</div>
             <div class="suspect-info">
               <div class="suspect-top">
                 <span class="suspect-name">${prof.name}</span>
@@ -211,8 +181,11 @@ export function createUiViews(actions) {
   function renderGalleryOverlay(state, summary) {
     const selectedHall = getHallById(state.selectedHallId);
     const hallPaintings = getPaintingsInHall(selectedHall.id);
+    const pendingMode = MODES.find((m) => m.id === state.pendingModeId) || MODES[0];
+    const daily = getDailySeedInfo();
+
     const modeTabs = MODES.map(
-      (m) => `<button class="mode-tab ${state.modeId === m.id ? 'active' : ''}" data-mode="${m.id}">${m.name}</button>`,
+      (m) => `<button class="mode-tab ${state.pendingModeId === m.id ? 'active' : ''}" data-mode="${m.id}" title="${m.desc}">${m.name}</button>`,
     ).join('');
 
     const hallCards = HALLS.map((hall) => {
@@ -238,62 +211,80 @@ export function createUiViews(actions) {
       `;
     }).join('');
 
-    const paintingButtons = hallPaintings
-      .map((p) => {
-        const st = state.progress.starsByPainting[p.id] || 0;
-        const starsTxt = st > 0 ? ` ${'★'.repeat(st)}` : '';
-        return `<button class="painting-pill-btn ${p.id === state.painting.id ? 'active' : ''}" data-open-painting="${p.id}">#${p.id} ${p.title} (${p.diffs})${starsTxt}</button>`;
-      })
-      .join('');
+    const paintingButtons =
+      state.pendingModeId === 'daily'
+        ? `<button class="painting-pill-btn active" data-open-painting="${daily.paintingId}">LAUNCH DAILY SEED (${daily.iso}) — Case #${daily.paintingId}/96 · Seed ${daily.seed}</button>`
+        : hallPaintings
+            .map((p) => {
+              const st = state.progress.starsByPainting[p.id] || 0;
+              const starsTxt = st > 0 ? ` ${'★'.repeat(st)}` : '';
+              return `<button class="painting-pill-btn ${p.id === state.painting.id ? 'active' : ''}" data-open-painting="${p.id}">#${p.id} ${p.title} (${p.diffs})${starsTxt}</button>`;
+            })
+            .join('');
+
+    const launchBtn =
+      state.pendingModeId !== state.modeId
+        ? `<button class="action-btn" style="padding:5px 9px;font-size:11px" data-start-pending="1">PLAY ${pendingMode.name.toUpperCase()}</button>`
+        : '';
 
     return `
       <div class="ov-header">
         <div>
           <h2 class="ov-title">MUSEUM ARCHIVE — 12 HALLS · 96 PAINTINGS · 864 SLIPS</h2>
-          <div class="ov-subtitle">Cleared: ${summary.paintingsCleared}/96 paintings · Stars: ${summary.starsEarned}/288 ★ · Medals: ${summary.medalsEarned}/36 · 6 Play Modes</div>
+          <div class="ov-subtitle">Cleared: ${summary.paintingsCleared}/96 paintings · Stars: ${summary.starsEarned}/288 ★ · Medals: ${summary.medalsEarned}/36 · Selected: ${pendingMode.name} (${pendingMode.hints} hints, ${formatClock(pendingMode.timerSec)}, ${pendingMode.eraseSec}s erase)</div>
         </div>
         <div class="mode-tabs">
           ${modeTabs}
+          ${launchBtn}
           <button class="action-btn secondary" style="padding:5px 9px;font-size:11px" data-open-medals="1">MEDALS ${summary.medalsEarned}/36</button>
           <button class="action-btn" style="padding:5px 10px;font-size:11px" data-close-overlay="1">BENCH</button>
         </div>
       </div>
       <div class="halls-grid">${hallCards}</div>
       <div class="hall-footer-strip">
-        <strong class="hall-pick-title">HALL ${selectedHall.roman} · ${selectedHall.name}:</strong>
+        <strong class="hall-pick-title">${state.pendingModeId === 'daily' ? `DAILY CHALLENGE · ${daily.iso}:` : `HALL ${selectedHall.roman} · ${selectedHall.name}:`}</strong>
         <div class="hall-painting-pills">${paintingButtons}</div>
       </div>
     `;
   }
 
-  function renderAccuseOrVerdictOverlay(state) {
-    const isVerdict = state.view === 'verdict' && state.verdict;
+  function renderAccuseOrVerdictOverlay(state, summary) {
+    const isVerdict = (state.view === 'verdict' || state.caseSettled) && state.verdict;
+    const isTimedOut = Boolean(isVerdict && state.verdict.timedOut);
     const profiles = isVerdict ? state.verdict.profiles : evaluateSuspects(state.slips);
-    const foundCount = state.slips.filter((s) => s.found).length;
+    const foundSlips = state.slips.filter((s) => s.found).sort((a, b) => a.foundOrder - b.foundOrder);
+    const foundCount = foundSlips.length;
+    const allFound = foundCount === state.slips.length && state.slips.length > 0;
     const maxHits = Math.max(1, ...profiles.map((p) => p.hits));
 
-    const slipRows = state.slips
-      .map((s, i) => {
-        const suspect = getSuspectById(s.suspectHint);
-        return `
-          <li class="tribunal-row">
-            <span>${s.found ? '✓' : '○'} #${i + 1} ${s.logText}</span>
-            <span class="ledger-tag" style="background:${suspect.accent}">${s.typeLabel.toUpperCase()} · ${suspect.monogram}</span>
-          </li>
-        `;
-      })
-      .join('');
+    // Spoiler-free ledger list: only reveal details for logged slips (or after timeout/settlement show found + sealed count)
+    const slipRows = [];
+    for (const s of foundSlips) {
+      const suspect = getSuspectById(s.suspectHint);
+      slipRows.push(`
+        <li class="tribunal-row">
+          <span>✓ #${s.foundOrder} ${s.logText}</span>
+          <span class="ledger-tag" style="background:${suspect.accent}">${s.typeLabel.toUpperCase()} · ${suspect.monogram}</span>
+        </li>
+      `);
+    }
+    for (let i = foundCount + 1; i <= state.slips.length; i += 1) {
+      slipRows.push(`
+        <li class="tribunal-row" style="opacity:0.62;border-style:dashed">
+          <span>○ Slip #${i} — Unlogged anomaly (inspect canvases to reveal)</span>
+          <span class="ledger-tag" style="background:#5c4b3b">SEALED</span>
+        </li>
+      `);
+    }
 
     const suspectRows = profiles
       .map((prof) => {
-        const barWidth = Math.max(12, Math.round((prof.hits / maxHits) * 100));
-        const isActual = isVerdict && state.verdict.actual.id === prof.id;
+        const barWidth = prof.hits === 0 ? 4 : Math.max(14, Math.round((prof.hits / maxHits) * 100));
+        const isActual = isVerdict && !isTimedOut && state.verdict.actual.id === prof.id;
         return `
-          <div class="suspect-verdict-row ${isActual || (!isVerdict && prof.isLeading) ? 'guilty' : ''}">
+          <div class="suspect-verdict-row ${isActual || (!isVerdict && allFound && prof.isLeading) ? 'guilty' : ''}">
             <div style="display:flex;align-items:center;gap:8px">
-              <div class="suspect-portrait" style="width:42px;height:46px;background:${prof.badgeBg};border-color:${prof.accent}">
-                ${suspectAvatarSvg(prof)}
-              </div>
+              <div class="suspect-portrait" style="width:42px;height:46px;background:${prof.badgeBg};border-color:${prof.accent}">${suspectAvatarSvg(prof)}</div>
               <div>
                 <div class="suspect-name">${prof.name}</div>
                 <div class="suspect-meta">"${prof.alias}"</div>
@@ -304,9 +295,7 @@ export function createUiViews(actions) {
                 <span style="color:var(--text-light);font-weight:700">${prof.signatureLabel}</span>
                 <span style="font-family:var(--font-mono);color:${prof.accent};font-weight:800">${prof.hits} matching ${prof.hits === 1 ? 'slip' : 'slips'} · ${prof.confidence}%</span>
               </div>
-              <div class="evidence-bar-wrap">
-                <div class="evidence-bar" style="width:${barWidth}%;background:${prof.accent}"></div>
-              </div>
+              <div class="evidence-bar-wrap"><div class="evidence-bar" style="width:${barWidth}%;background:${prof.accent}"></div></div>
             </div>
             <div>
               ${
@@ -314,7 +303,9 @@ export function createUiViews(actions) {
                   ? isActual
                     ? '<div class="stamp-seal">CONFIRMED<br>FORGER</div>'
                     : '<div class="verdict-cleared">CLEARED</div>'
-                  : `<button class="action-btn" style="width:100%" data-submit-accuse="${prof.id}">INDICT</button>`
+                  : allFound
+                    ? `<button class="action-btn" style="width:100%" data-submit-accuse="${prof.id}">INDICT</button>`
+                    : '<button class="action-btn secondary" style="width:100%;opacity:0.45;cursor:not-allowed" disabled>LOCKED</button>'
               }
             </div>
           </div>
@@ -322,35 +313,78 @@ export function createUiViews(actions) {
       })
       .join('');
 
-    const bannerHtml = isVerdict
-      ? `
-        <div class="verdict-banner ${state.verdict.correct ? '' : 'wrong'}">
-          <div>
-            <div style="font-family:var(--font-serif);font-size:18px;font-weight:900;color:#fff6dc">
-              ${state.verdict.correct ? `INDICTMENT CONFIRMED — ${state.verdict.actual.name} ("${state.verdict.actual.alias}")` : `MISIDENTIFIED — REAL FORGER WAS ${state.verdict.actual.name}`}
+    let bannerHtml = '';
+    if (isVerdict) {
+      const hotseatNote =
+        state.modeId === 'hotseat'
+          ? (() => {
+              const [a, b] = state.verdict.hotseatScores;
+              const winner = a > b ? 'Restorer A Wins!' : b > a ? 'Restorer B Wins!' : 'Draw Match!';
+              return ` · 2P Duel: A ${a} (${state.verdict.hotseatFinds[0]}) vs B ${b} (${state.verdict.hotseatFinds[1]}) — ${winner}`;
+            })()
+          : '';
+      bannerHtml = isTimedOut
+        ? `
+          <div class="verdict-banner wrong">
+            <div>
+              <div style="font-family:var(--font-serif);font-size:18px;font-weight:900;color:#fff6dc">TIME EXPIRED — AUDIT INCOMPLETE</div>
+              <div style="font-size:12px;color:#ffd6d2">Case #${state.painting.id}/96 "${state.painting.title}" · Logged ${foundCount}/${state.slips.length} slips before 00:00 · Score ${state.verdict.finalScore.toLocaleString('en-US')}${hotseatNote}</div>
             </div>
-            <div style="font-size:12px;color:#d6f5e6">
-              Case #${state.painting.id}/96 "${state.painting.title}" · ${state.verdict.matchingSlips}/${state.verdict.totalSlips} signature slips (${state.verdict.signatureShare}%) · Final Score ${state.verdict.finalScore.toLocaleString('en-US')} (+${state.verdict.bonusPoints} verdict bonus)
+            <div style="text-align:right">
+              <div class="verdict-stars">☆☆☆</div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:#fff">0 / 3 MASTERY STARS</div>
             </div>
           </div>
-          <div style="text-align:right">
-            <div class="verdict-stars">${'★'.repeat(state.verdict.stars)}${'☆'.repeat(3 - state.verdict.stars)}</div>
-            <div style="font-family:var(--font-mono);font-size:11px;color:#fff">${state.verdict.stars} / 3 MASTERY STARS</div>
+        `
+        : `
+          <div class="verdict-banner ${state.verdict.correct ? '' : 'wrong'}">
+            <div>
+              <div style="font-family:var(--font-serif);font-size:18px;font-weight:900;color:#fff6dc">
+                ${state.verdict.correct ? `INDICTMENT CONFIRMED — ${state.verdict.actual.name} ("${state.verdict.actual.alias}")` : `MISIDENTIFIED — REAL FORGER WAS ${state.verdict.actual.name}`}
+              </div>
+              <div style="font-size:12px;color:#d6f5e6">
+                Case #${state.painting.id}/96 "${state.painting.title}" · ${state.verdict.matchingSlips}/${state.verdict.totalSlips} signature slips (${state.verdict.signatureShare}%) · Final Score ${state.verdict.finalScore.toLocaleString('en-US')} (+${state.verdict.bonusPoints} verdict bonus)${hotseatNote}
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div class="verdict-stars">${'★'.repeat(state.verdict.stars)}${'☆'.repeat(3 - state.verdict.stars)}</div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:#fff">${state.verdict.stars} / 3 MASTERY STARS</div>
+            </div>
           </div>
-        </div>
-      `
-      : '';
+        `;
+    }
 
-    const nextId = state.painting.id < 96 ? state.painting.id + 1 : 1;
+    // Dynamic audit metrics & unlocked curator medals (strictly driven by real state/progress)
+    const unlockedMedals = MEDALS.filter((m) => state.progress.medals[m.id]);
+    const highlightIds = isVerdict && state.verdict.newlyUnlocked?.length
+      ? state.verdict.newlyUnlocked
+      : unlockedMedals.slice(-3).map((m) => m.id);
+    const medalPills = highlightIds
+      .slice(0, 3)
+      .map((id) => {
+        const m = MEDALS.find((x) => x.id === id);
+        return m ? `<span class="medal-pill">★ ${m.id} ${m.name}</span>` : '';
+      })
+      .join('');
+    const erasureStatus = state.erasureCount === 0 ? 'ZERO ERASURES' : `${state.erasureCount} ${state.erasureCount === 1 ? 'ERASURE' : 'ERASURES'}`;
+    const auditCopy = isTimedOut
+      ? `Clock reached 00:00 with ${state.slips.length - foundCount} unlogged slips remaining. Retry Case #${state.painting.id}/96 to complete the ledger and unlock indictment.`
+      : isVerdict
+        ? `Signature match confirmed: <strong style="color:var(--text-light)">${state.verdict.actual.name}</strong> left ${state.verdict.matchingSlips} ${state.verdict.actual.family.toUpperCase()} slips (${state.verdict.signatureShare}% dominance) across Case #${state.painting.id}/96.`
+        : allFound
+          ? `All ${state.slips.length} slips verified in the ledger. Compare signature counts above and click INDICT to close Case #${state.painting.id}/96.`
+          : `Find and log the remaining ${state.slips.length - foundCount} ${state.slips.length - foundCount === 1 ? 'difference' : 'differences'} on the canvases to unlock the Accuse Tribunal.`;
+
+    const nextLabel = state.modeId === 'endless' ? 'NEXT RANDOM CASE' : state.modeId === 'daily' ? 'REPLAY DAILY SEED' : `NEXT PAINTING #${state.painting.id < 96 ? state.painting.id + 1 : 1}/96`;
 
     return `
       <div class="ov-header">
         <div>
-          <h2 class="ov-title">${isVerdict ? `FORENSIC TRIBUNAL VERDICT — CASE #${state.painting.id}/96` : `ACCUSE THE FORGER — CASE #${state.painting.id}/96`}</h2>
-          <div class="ov-subtitle">Evidence logged: ${foundCount}/${state.slips.length} slips · Match the forgery distribution against the 4 suspects' signatures</div>
+          <h2 class="ov-title">${isVerdict ? `FORENSIC TRIBUNAL VERDICT — CASE #${state.painting.id}/96` : state.view === 'ledger_modal' ? `RESTORER'S LEDGER — CASE #${state.painting.id}/96` : `ACCUSE THE FORGER — CASE #${state.painting.id}/96`}</h2>
+          <div class="ov-subtitle">Evidence logged: ${foundCount}/${state.slips.length} slips · ${allFound ? 'Ready for indictment' : `Log ${state.slips.length - foundCount} more to unlock indictment`}</div>
         </div>
         <div style="display:flex;gap:8px">
-          ${isVerdict ? `<button class="action-btn" data-open-painting="${nextId}">NEXT PAINTING #${nextId}/96</button>` : ''}
+          ${isVerdict ? `<button class="action-btn" data-next-painting="1">${nextLabel}</button><button class="action-btn secondary" data-replay-painting="1">REPLAY CASE</button>` : ''}
           <button class="action-btn secondary" data-open-gallery="1">12 HALLS MAP</button>
           <button class="action-btn secondary" data-close-overlay="1">BACK TO CANVAS</button>
         </div>
@@ -362,23 +396,19 @@ export function createUiViews(actions) {
             <span class="parchment-title">CERTIFIED LEDGER LOG (${foundCount}/${state.slips.length} SLIPS)</span>
             <span class="parchment-pill">ERASURES: ${state.erasureCount}</span>
           </div>
-          <ul class="tribunal-list">${slipRows}</ul>
+          <ul class="tribunal-list">${slipRows.join('')}</ul>
         </div>
         <div class="tribunal-suspects">
           ${suspectRows}
           <div class="verdict-dossier-box">
             <div style="display:flex;justify-content:space-between;align-items:center">
               <strong style="font-family:var(--font-serif);color:var(--brass-bright);font-size:13px">FORENSIC CASE AUDIT &amp; CURATOR MEDALS</strong>
-              <span style="font-family:var(--font-mono);font-size:11px;color:#59e3a5">ZERO ERASURES · STREAK ×${state.streak} · TIME LEFT ${formatClock(state.timeLeft)}</span>
+              <span style="font-family:var(--font-mono);font-size:11px;color:${state.erasureCount === 0 ? '#59e3a5' : '#ffb86b'}">${erasureStatus} · STREAK ×${state.streak} · TIME LEFT ${formatClock(state.timeLeft)}</span>
             </div>
-            <div style="font-size:12px;color:var(--text-dim);line-height:1.45">
-              ${isVerdict ? `Signature match confirmed: <strong style="color:var(--text-light)">${state.verdict.actual.name}</strong> left ${state.verdict.matchingSlips} ${state.verdict.actual.family.toUpperCase()} slips (${state.verdict.signatureShare}% dominance), outpacing rival techniques across Case #${state.painting.id}/96.` : `Compare all ${state.slips.length} slips in the left ledger against each suspect's signature technique before sealing your indictment.`}
-            </div>
+            <div style="font-size:12px;color:var(--text-dim);line-height:1.45">${auditCopy}</div>
             <div class="medal-pill-row">
-              <span class="medal-pill">★ M13 Eraser Unmasked</span>
-              <span class="medal-pill">★ M18 Clean Sweep</span>
-              <span class="medal-pill">★ M19 Outran the Sponge</span>
-              <span class="medal-pill">★ 25 / 36 Curator Medals</span>
+              ${medalPills || '<span class="medal-pill" style="opacity:0.75">No medals earned yet — log slips &amp; indict forgers</span>'}
+              <span class="medal-pill">★ ${summary.medalsEarned} / ${summary.medalsTotal} Curator Medals</span>
             </div>
           </div>
         </div>
@@ -395,11 +425,11 @@ export function createUiViews(actions) {
       <div class="ov-header">
         <div>
           <h2 class="ov-title">CURATOR MEDALS CABINET — ${summary.medalsEarned} / 36 UNLOCKED</h2>
-          <div class="ov-subtitle">Complete all 12 halls, indict all 4 forgers, and master all 6 modes & 4 tools</div>
+          <div class="ov-subtitle">Complete all 12 halls, indict all 4 forgers, and master all 6 modes &amp; 4 tools</div>
         </div>
         <div style="display:flex;gap:8px">
           <button class="action-btn secondary" data-open-gallery="1">BACK TO HALLS</button>
-          <button class="action-btn" data-close-overlay="1">RESUME BENCH</button>
+          <button class="action-btn" data-close-overlay="1">BENCH</button>
         </div>
       </div>
       <div class="medal-grid">${cards}</div>
@@ -415,7 +445,7 @@ export function createUiViews(actions) {
       }
       return;
     }
-    const key = `${state.view}:${state.selectedHallId}:${state.modeId}:${state.painting.id}:${state.verdict ? state.verdict.accused.id : ''}:${state.slips.filter((s) => s.found).length}`;
+    const key = `${state.view}:${state.selectedHallId}:${state.modeId}:${state.pendingModeId}:${state.painting.id}:${state.caseSettled}:${state.timedOut}:${state.verdict ? state.verdict.accused?.id || 'to' : ''}:${state.slips.filter((s) => s.found).length}:${summary.medalsEarned}`;
     if (key === lastOverlayKey) return;
     lastOverlayKey = key;
 
@@ -423,33 +453,31 @@ export function createUiViews(actions) {
     if (state.view === 'gallery') {
       elOverlay.innerHTML = renderGalleryOverlay(state, summary);
     } else if (state.view === 'accuse' || state.view === 'verdict' || state.view === 'ledger_modal') {
-      elOverlay.innerHTML = renderAccuseOrVerdictOverlay(state);
+      elOverlay.innerHTML = renderAccuseOrVerdictOverlay(state, summary);
     } else if (state.view === 'medals') {
       elOverlay.innerHTML = renderMedalsOverlay(state, summary);
     }
   }
 
-  // Event delegation for suspect cards & overlays
   elSuspectGrid.addEventListener('click', (e) => {
-    const card = e.target.closest('[data-accuse-id]');
-    if (card) actions.openAccuse();
+    if (e.target.closest('[data-accuse-id]')) actions.openAccuse();
   });
 
   elOverlay.addEventListener('click', (e) => {
-    const closeBtn = e.target.closest('[data-close-overlay]');
-    if (closeBtn) return actions.closeOverlay();
-    const galleryBtn = e.target.closest('[data-open-gallery]');
-    if (galleryBtn) return actions.openGallery();
-    const medalsBtn = e.target.closest('[data-open-medals]');
-    if (medalsBtn) return actions.openMedals();
+    if (e.target.closest('[data-close-overlay]')) return actions.closeOverlay();
+    if (e.target.closest('[data-open-gallery]')) return actions.openGallery();
+    if (e.target.closest('[data-open-medals]')) return actions.openMedals();
+    if (e.target.closest('[data-start-pending]')) return actions.startPendingMode();
+    if (e.target.closest('[data-next-painting]')) return actions.nextPainting();
+    if (e.target.closest('[data-replay-painting]')) return actions.replayPainting();
     const modeBtn = e.target.closest('[data-mode]');
-    if (modeBtn) return actions.setMode(modeBtn.dataset.mode);
+    if (modeBtn) return actions.selectPendingMode(modeBtn.dataset.mode);
     const hallCard = e.target.closest('[data-select-hall]');
     if (hallCard) return actions.selectHall(Number(hallCard.dataset.selectHall));
     const paintBtn = e.target.closest('[data-open-painting]');
     if (paintBtn) return actions.openPainting(Number(paintBtn.dataset.openPainting));
     const indictBtn = e.target.closest('[data-submit-accuse]');
-    if (indictBtn) return actions.submitAccusation(indictBtn.dataset.submitAccuse);
+    if (indictBtn && !indictBtn.disabled) return actions.submitAccusation(indictBtn.dataset.submitAccuse);
   });
 
   return {
