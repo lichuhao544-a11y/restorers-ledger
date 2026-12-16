@@ -24,9 +24,9 @@
    - Inline parchment ledger lists logged finds (`#1 water tank hoops: 3 → 2`, `#2 quay lantern glass: amber → teal`, `#3 pier crane hook: present → removed`, `#4 harbor clock hands: 10:10 → 02:45`).
    - Prominent counter reads `5 DIFFERENCES LEFT` with 5 real unfound differences visible on the paired canvases.
    - Bottom dock shows all 4 suspect cards (V. Moretti, H. Kessler, S. Delacroix, K. Vance) with modus operandi, 4-pip meters, and full scale band.
-2. `screenshots/2-hall-gallery.jpg` — 12 Museum Halls Archive Map (`?shot=gallery&seed=6108`) with 6 mode tabs, 96 painting tiles, 288-star progress, and 36-medal cabinet link.
-3. `screenshots/3-accuse-verdict.jpg` — Forensic Tribunal Verdict (`?shot=verdict&seed=6108`) showing all 9/9 slips verified, 4 suspect signature distribution bars, V. Moretti indictment stamp, and 3/3 mastery stars.
-4. `screenshots/4-uv-loupe-closeup.jpg` — 365nm UV Lamp fluorescence scan + synchronized 2.6× brass Loupe close-up (`?shot=uv&seed=6108`).
+2. `screenshots/2-ukiyoe-loupe.jpg` — Hall X Case #76 Edo Woodblock Ukiyo-e (`?shot=ukiyoe&seed=10044`) with 100% authentic woodblock composition (Fuji, clawed waves, vermilion torii, skiffs, cranes, pine boughs, cartouche) and synchronized 2.6× brass Loupe close-up.
+3. `screenshots/3-accuse-verdict.jpg` — High-contrast Forensic Tribunal Verdict (`?shot=verdict&seed=6108`) showing all 9/9 slips verified, 4 bold suspect signature distribution bars, V. Moretti indictment stamp, 3/3 mastery stars, and 12 Museum Halls progression bar.
+4. `screenshots/4-celestial-uv.jpg` — Hall V Case #37 Renaissance Celestial Atlas (`?shot=celestial&seed=5055`) with gilded armillary sphere, compass rose, lunar phases, constellations, brass telescope, and active 365nm UV Lamp fluorescence scan.
 
 ## 3. Exhaustive 96-Painting × 864-Slip QA & Gate Integrity
 - **Deduction Uniqueness**: 96 / 96 paintings verified `unique` culprit lead (`0 ties`, `0 wrong`), every painting ≥60% dominant culprit share.

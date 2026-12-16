@@ -1,6 +1,6 @@
 [
   { "name": "1-cover-play.jpg", "query": "?shot=cover&seed=6108" },
-  { "name": "2-hall-gallery.jpg", "query": "?shot=gallery&seed=6108" },
+  { "name": "2-ukiyoe-loupe.jpg", "query": "?shot=ukiyoe&seed=10044" },
   { "name": "3-accuse-verdict.jpg", "query": "?shot=verdict&seed=6108" },
-  { "name": "4-uv-loupe-closeup.jpg", "query": "?shot=uv&seed=6108" }
+  { "name": "4-celestial-uv.jpg", "query": "?shot=celestial&seed=5055" }
 ]

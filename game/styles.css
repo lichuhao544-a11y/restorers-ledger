@@ -144,13 +144,17 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .tribunal-suspects { display: flex; flex-direction: column; gap: 9px; }
 .verdict-banner { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 6px; background: linear-gradient(90deg, #1b4a36, #286e4f 60%, #193d2d); border: 2px solid #59e3a5; }
 .verdict-banner.wrong { background: linear-gradient(90deg, #591817, #7d221f); border-color: #ff7b74; }
-.verdict-stars { font-size: 24px; color: #ffe07d; letter-spacing: 4px; }
-.suspect-verdict-row { display: grid; grid-template-columns: 170px 1fr 120px; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: #221913; border: 1.5px solid #4e3b29; }
-.suspect-verdict-row.guilty { border-color: #f5d888; background: linear-gradient(90deg, #382617, #261a12); box-shadow: 0 0 14px rgba(245, 216, 136, 0.25); }
-.evidence-bar-wrap { height: 14px; border-radius: 7px; background: #120d0a; border: 1px solid #4b3a29; overflow: hidden; }
-.evidence-bar { height: 100%; border-radius: 7px; }
-.stamp-seal { padding: 4px 8px; border-radius: 4px; border: 2px solid #f5d888; background: #9e2320; color: #fff3d6; font-family: var(--font-serif); font-weight: 900; font-size: 11px; text-align: center; letter-spacing: 0.8px; }
-.verdict-dossier-box { margin-top: auto; padding: 12px 14px; border-radius: 6px; background: linear-gradient(180deg, #241b14, #17110d); border: 1.5px solid #6b5234; display: flex; flex-direction: column; gap: 8px; }
+.verdict-stars { font-size: 28px; color: #ffe07d; letter-spacing: 5px; }
+.suspect-verdict-row { display: grid; grid-template-columns: 174px 1fr 126px; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 6px; background: #221913; border: 1.5px solid #4e3b29; }
+.suspect-verdict-row.guilty { border-color: #f5d888; background: linear-gradient(90deg, #3b2717, #261a12); box-shadow: 0 0 16px rgba(245, 216, 136, 0.3); }
+.evidence-bar-wrap { height: 18px; border-radius: 9px; background: #120d0a; border: 1px solid #4b3a29; overflow: hidden; }
+.evidence-bar { height: 100%; border-radius: 9px; }
+.stamp-seal { padding: 6px 8px; border-radius: 4px; border: 2px solid #f5d888; background: #a82420; color: #fff5dc; font-family: var(--font-serif); font-weight: 900; font-size: 12px; text-align: center; letter-spacing: 0.8px; }
+.verdict-dossier-box { margin-top: auto; padding: 10px 13px; border-radius: 6px; background: linear-gradient(180deg, #241b14, #17110d); border: 1.5px solid #6b5234; display: flex; flex-direction: column; gap: 7px; }
+.mini-halls-bar { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.mini-hall-chip { padding: 3px 0; border-radius: 3px; border: 1px solid #59442e; background: #1b140f; color: #8e7960; font-family: var(--font-serif); font-size: 10px; font-weight: 800; text-align: center; }
+.mini-hall-chip.full { background: linear-gradient(180deg, #dfb456, #a37828); color: #19120b; }
+.mini-hall-chip.part { background: #4a3520; color: #f5d888; }
 .medal-pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .medal-pill { padding: 4px 10px; border-radius: 4px; background: #332516; border: 1px solid var(--brass); color: var(--brass-bright); font-size: 11px; font-weight: 800; }
 .suspect-meta { font-size: 10.5px; color: var(--text-dim); }

@@ -377,6 +377,11 @@ export function createUiViews(actions) {
 
     const nextLabel = state.modeId === 'endless' ? 'NEXT RANDOM CASE' : state.modeId === 'daily' ? 'REPLAY DAILY SEED' : `NEXT PAINTING #${state.painting.id < 96 ? state.painting.id + 1 : 1}/96`;
 
+    const hallStripHtml = HALLS.map((h) => {
+      const cleared = getPaintingsInHall(h.id).filter((p) => (state.progress.starsByPainting[p.id] || 0) > 0).length;
+      return `<span class="mini-hall-chip ${cleared === 8 ? 'full' : cleared > 0 ? 'part' : ''}" style="border-color:${h.palette[2]}" title="Hall ${h.roman}: ${h.name} (${cleared}/8)">${h.roman}</span>`;
+    }).join('');
+
     return `
       <div class="ov-header">
         <div>
@@ -402,13 +407,14 @@ export function createUiViews(actions) {
           ${suspectRows}
           <div class="verdict-dossier-box">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <strong style="font-family:var(--font-serif);color:var(--brass-bright);font-size:13px">FORENSIC CASE AUDIT &amp; CURATOR MEDALS</strong>
-              <span style="font-family:var(--font-mono);font-size:11px;color:${state.erasureCount === 0 ? '#59e3a5' : '#ffb86b'}">${erasureStatus} · STREAK ×${state.streak} · TIME LEFT ${formatClock(state.timeLeft)}</span>
+              <strong style="font-family:var(--font-serif);color:var(--brass-bright);font-size:13.5px">FORENSIC CASE AUDIT · 12 MUSEUM HALLS</strong>
+              <span style="font-family:var(--font-mono);font-size:11.5px;color:${state.erasureCount === 0 ? '#59e3a5' : '#ffb86b'}">${erasureStatus} · STREAK ×${state.streak} · ${summary.starsEarned}/288 ★</span>
             </div>
-            <div style="font-size:12px;color:var(--text-dim);line-height:1.45">${auditCopy}</div>
+            <div style="font-size:12px;color:var(--text-dim);line-height:1.4">${auditCopy}</div>
+            <div class="mini-halls-bar">${hallStripHtml}</div>
             <div class="medal-pill-row">
               ${medalPills || '<span class="medal-pill" style="opacity:0.75">No medals earned yet — log slips &amp; indict forgers</span>'}
-              <span class="medal-pill">★ ${summary.medalsEarned} / ${summary.medalsTotal} Curator Medals</span>
+              <span class="medal-pill">★ ${summary.medalsEarned} / ${summary.medalsTotal} Medals</span>
             </div>
           </div>
         </div>
