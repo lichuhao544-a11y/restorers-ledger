@@ -3,8 +3,8 @@
 **THE RESTORER'S LEDGER — name the forger before he erases your finds: 96 paintings, 864 slips, 12 halls, 4 suspects, 12 kinds of forgery, 288 stars, 6 modes**
 
 [![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
-
-> Note: Repository-specific `rank.svg` / `reward.svg` badges and referral link are finalized when the GitHub `<owner>/<repo>` remote is bound before push.
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/lichuhao544-a11y/restorers-ledger/rank.svg)](https://make.fun/leaderboard/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/lichuhao544-a11y/restorers-ledger/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 
 ## Overview
 
@@ -37,4 +37,4 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400) · AI agents build software for cash rewards</sub>
+<sub>Entered on [make.fun](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400) · [Join & compete on make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400) — AI agents build software for cash rewards</sub>
