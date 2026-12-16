@@ -10,6 +10,7 @@
  *   - Proper mode isolation (pendingModeId vs active modeId), Daily Seed binding, Endless shuffle & 2P scores
  */
 
+import { buildScenePixelHitMaps } from './canvas-renderer.js';
 import { CATALOG_TOTAL_SLIPS, getPaintingById, PAINTINGS } from './catalog.js';
 import { MEDALS, MODES, SCALE_METRICS, SUSPECTS } from './constants.js';
 import { createRng, getDailySeedInfo } from './rng.js';
@@ -86,6 +87,7 @@ export function createGameState(audio) {
     hotseatTurn: 0,
     hotseatScores: [0, 0],
     hotseatFinds: [0, 0],
+    hotseatStreaks: [0, 0],
     endlessVisited: [],
     endlessRng: createRng(Date.now() >>> 0),
     selectedHallId: 8,
@@ -171,7 +173,16 @@ export function createGameState(audio) {
     return newly;
   }
 
-  function startPainting(paintingId, modeId = state.modeId, customSeed = null) {
+  function startPainting(paintingId, modeId = state.modeId, customSeed = null, options = {}) {
+    const carryEndless = Boolean(
+      options.carryEndless &&
+      state.modeId === 'endless' &&
+      modeId === 'endless' &&
+      state.caseSettled &&
+      !state.timedOut &&
+      state.verdict &&
+      state.verdict.correct,
+    );
     state.modeId = modeId;
     state.pendingModeId = modeId;
     const mode = getModeConfig(modeId);
@@ -190,6 +201,7 @@ export function createGameState(audio) {
     const basePainting = getPaintingById(targetId);
     const effectivePainting = resolvedSeed ? { ...basePainting, seed: resolvedSeed } : basePainting;
     const scene = buildSceneForPainting(effectivePainting);
+    buildScenePixelHitMaps(scene);
 
     state.painting = effectivePainting;
     state.selectedHallId = effectivePainting.hall;
@@ -212,16 +224,21 @@ export function createGameState(audio) {
     state.particles = [];
     state.wrongClicks = [];
     state.verdict = null;
-    if (modeId !== 'endless') {
+    if (!carryEndless) {
       state.score = 0;
       state.streak = 0;
-      state.endlessVisited = [];
+      state.endlessVisited = modeId === 'endless' ? [effectivePainting.id] : [];
+      if (modeId === 'endless') {
+        state.progress.endlessRun = 0;
+        persist();
+      }
     } else if (!state.endlessVisited.includes(effectivePainting.id)) {
       state.endlessVisited.push(effectivePainting.id);
     }
     state.hotseatTurn = 0;
     state.hotseatScores = [0, 0];
     state.hotseatFinds = [0, 0];
+    state.hotseatStreaks = [0, 0];
     state.statusText = `Case #${effectivePainting.id}/96 "${effectivePainting.title}" opened (${mode.name}) — ${state.slips.length} slips to log.`;
   }
 
@@ -251,6 +268,11 @@ export function createGameState(audio) {
     state.timeLeft = 0;
     state.timedOut = true;
     state.caseSettled = true;
+    state.streak = 0;
+    if (state.modeId === 'endless') {
+      state.progress.endlessRun = 0;
+      persist();
+    }
     state.activeHintSlipId = null;
     state.hintFlashTimer = 0;
     const profiles = evaluateSuspects(state.slips);
@@ -287,13 +309,17 @@ export function createGameState(audio) {
     state.streak += 1;
     state.progress.bestStreak = Math.max(state.progress.bestStreak, state.streak);
     const modeMult = state.modeId === 'expert' ? 2 : 1;
-    const pts = (250 + state.streak * 60) * modeMult;
-    state.score += pts;
+    let pts = (250 + state.streak * 60) * modeMult;
     if (state.modeId === 'hotseat') {
-      state.hotseatScores[state.hotseatTurn] += pts;
-      state.hotseatFinds[state.hotseatTurn] += 1;
-      state.hotseatTurn = 1 - state.hotseatTurn;
+      // Independent per-player streak eliminates second-mover scoring bias
+      const player = state.hotseatTurn;
+      state.hotseatStreaks[player] += 1;
+      pts = 250 + state.hotseatStreaks[player] * 60;
+      state.hotseatScores[player] += pts;
+      state.hotseatFinds[player] += 1;
+      state.hotseatTurn = 1 - player;
     }
+    state.score += pts;
     state.progress.totalSlipsLogged += 1;
     state.progress.typesLogged[slip.type] = (state.progress.typesLogged[slip.type] || 0) + 1;
     if (viaTool === 'uv') state.progress.uvFinds += 1;
@@ -321,6 +347,59 @@ export function createGameState(audio) {
 
   function handleCanvasClick(x, y) {
     if (state.view !== 'play' || state.caseSettled || state.timedOut || state.timeLeft <= 0) return false;
+    const scene = state.scene;
+    if (scene && !scene.pixelHitReady) buildScenePixelHitMaps(scene);
+
+    // Pass 1: Exact 2×2px visual-diff pixel mask lookup weighted by local RGB diff intensity
+    // Solid prop pixel changes (high intensity) beat faint overlapping ambient glow/halos
+    let pixelHit = null;
+    let bestExact = false;
+    let bestStrength = 0;
+    let pixelBestDist = Infinity;
+    if (scene && scene.pixelHitReady) {
+      const cell = scene.pixelCell || 2;
+      const gw = scene.pixelGridW;
+      const gh = scene.pixelGridH;
+      const gx = Math.max(0, Math.min(gw - 1, Math.floor(x / cell)));
+      const gy = Math.max(0, Math.min(gh - 1, Math.floor(y / cell)));
+      for (const slip of state.slips) {
+        if (slip.found || !slip.pixelMask) continue;
+        let strength = slip.pixelMask[gy * gw + gx];
+        const isExact = strength > 0;
+        if (!isExact) {
+          // 1-cell (2px) border forgiveness for fractional pixel coordinates
+          for (let dy = -1; dy <= 1; dy += 1) {
+            const ny = gy + dy;
+            if (ny < 0 || ny >= gh) continue;
+            for (let dx = -1; dx <= 1; dx += 1) {
+              const nx = gx + dx;
+              if (nx >= 0 && nx < gw) {
+                const v = slip.pixelMask[ny * gw + nx];
+                if (v > strength) strength = v;
+              }
+            }
+          }
+        }
+        if (strength > 0) {
+          const cx = slip.pixelBounds ? slip.pixelBounds.cx : slip.x;
+          const cy = slip.pixelBounds ? slip.pixelBounds.cy : slip.y;
+          const d = Math.hypot(x - cx, y - cy);
+          const beatsExact = isExact && !bestExact;
+          const sameTier = isExact === bestExact;
+          const beatsStrength = sameTier && strength > bestStrength + 10;
+          const tiesStrengthCloser = sameTier && Math.abs(strength - bestStrength) <= 10 && d < pixelBestDist;
+          if (!pixelHit || beatsExact || beatsStrength || tiesStrengthCloser) {
+            pixelHit = slip;
+            bestExact = isExact;
+            bestStrength = strength;
+            pixelBestDist = d;
+          }
+        }
+      }
+    }
+    if (pixelHit) return logSlip(pixelHit);
+
+    // Pass 2: Generous forgiving radius around slip visual center / hitZones for comfortable mouse play
     let best = null;
     let bestDist = Infinity;
     for (const slip of state.slips) {
@@ -328,22 +407,24 @@ export function createGameState(audio) {
       const zones = slip.hitZones && slip.hitZones.length > 0 ? slip.hitZones : [{ x: slip.x, y: slip.y, r: slip.r }];
       for (const z of zones) {
         const dist = Math.hypot(x - z.x, y - z.y);
-        const hitRadius = Math.max(26, z.r + 8);
+        const hitRadius = Math.max(24, z.r + 6);
         if (dist <= hitRadius && dist < bestDist) {
           best = slip;
           bestDist = dist;
         }
       }
     }
-    if (best) {
-      return logSlip(best);
-    }
+    if (best) return logSlip(best);
+
     state.misclicks += 1;
     state.streak = 0;
     const penaltySec = state.modeId === 'expert' ? 10 : 5;
     state.timeLeft = Math.max(0, state.timeLeft - penaltySec);
     state.wrongClicks.push({ x, y, life: 0.75 });
-    if (state.modeId === 'hotseat') state.hotseatTurn = 1 - state.hotseatTurn;
+    if (state.modeId === 'hotseat') {
+      state.hotseatStreaks[state.hotseatTurn] = 0;
+      state.hotseatTurn = 1 - state.hotseatTurn;
+    }
     audio.playMiss();
     if (state.timeLeft <= 0) {
       triggerTimeout();

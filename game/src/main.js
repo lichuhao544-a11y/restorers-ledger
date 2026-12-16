@@ -74,11 +74,11 @@ function bootstrap() {
     },
     nextPainting() {
       const nextId = controller.pickNextPaintingId();
-      controller.startPainting(nextId, state.modeId);
+      controller.startPainting(nextId, state.modeId, null, { carryEndless: state.modeId === 'endless' });
       ui.forceOverlayRefresh();
     },
     replayPainting() {
-      controller.startPainting(state.painting.id, state.modeId);
+      controller.startPainting(state.painting.id, state.modeId, null, { carryEndless: false });
       ui.forceOverlayRefresh();
     },
     submitAccusation(suspectId) {

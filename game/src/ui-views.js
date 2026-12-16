@@ -224,20 +224,20 @@ export function createUiViews(actions) {
 
     const launchBtn =
       state.pendingModeId !== state.modeId
-        ? `<button class="action-btn" style="padding:5px 9px;font-size:11px" data-start-pending="1">PLAY ${pendingMode.name.toUpperCase()}</button>`
+        ? `<button class="action-btn" style="padding:4px 8px;font-size:10.5px" data-start-pending="1">START</button>`
         : '';
 
     return `
       <div class="ov-header">
-        <div>
+        <div style="min-width:0">
           <h2 class="ov-title">MUSEUM ARCHIVE — 12 HALLS · 96 PAINTINGS · 864 SLIPS</h2>
-          <div class="ov-subtitle">Cleared: ${summary.paintingsCleared}/96 paintings · Stars: ${summary.starsEarned}/288 ★ · Medals: ${summary.medalsEarned}/36 · Selected: ${pendingMode.name} (${pendingMode.hints} hints, ${formatClock(pendingMode.timerSec)}, ${pendingMode.eraseSec}s erase)</div>
+          <div class="ov-subtitle">Cleared: ${summary.paintingsCleared}/96 · Stars: ${summary.starsEarned}/288 ★ · Medals: ${summary.medalsEarned}/36 · ${pendingMode.name}: ${pendingMode.hints} hints, ${formatClock(pendingMode.timerSec)}, ${pendingMode.eraseSec}s erase</div>
         </div>
         <div class="mode-tabs">
           ${modeTabs}
           ${launchBtn}
-          <button class="action-btn secondary" style="padding:5px 9px;font-size:11px" data-open-medals="1">MEDALS ${summary.medalsEarned}/36</button>
-          <button class="action-btn" style="padding:5px 10px;font-size:11px" data-close-overlay="1">BENCH</button>
+          <button class="action-btn secondary" style="padding:4px 8px;font-size:10.5px" data-open-medals="1">MEDALS ${summary.medalsEarned}/36</button>
+          <button class="action-btn" style="padding:4px 9px;font-size:10.5px" data-close-overlay="1">BENCH</button>
         </div>
       </div>
       <div class="halls-grid">${hallCards}</div>
@@ -293,7 +293,7 @@ export function createUiViews(actions) {
             <div>
               <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
                 <span style="color:var(--text-light);font-weight:700">${prof.signatureLabel}</span>
-                <span style="font-family:var(--font-mono);color:${prof.accent};font-weight:800">${prof.hits} matching ${prof.hits === 1 ? 'slip' : 'slips'} · ${prof.confidence}%</span>
+                <span style="font-family:var(--font-mono);color:${prof.accent};font-weight:800">${prof.hits}/${state.slips.length} clues · ${prof.confidence}% conf.</span>
               </div>
               <div class="evidence-bar-wrap"><div class="evidence-bar" style="width:${barWidth}%;background:${prof.accent}"></div></div>
             </div>
@@ -339,16 +339,16 @@ export function createUiViews(actions) {
         : `
           <div class="verdict-banner ${state.verdict.correct ? '' : 'wrong'}">
             <div>
-              <div style="font-family:var(--font-serif);font-size:18px;font-weight:900;color:#fff6dc">
-                ${state.verdict.correct ? `INDICTMENT CONFIRMED — ${state.verdict.actual.name} ("${state.verdict.actual.alias}")` : `MISIDENTIFIED — REAL FORGER WAS ${state.verdict.actual.name}`}
+              <div class="verdict-hero-name">
+                ${state.verdict.correct ? `GUILTY: ${state.verdict.actual.name} ("${state.verdict.actual.alias}")` : `WRONG — REAL FORGER: ${state.verdict.actual.name}`}
               </div>
-              <div style="font-size:12px;color:#d6f5e6">
-                Case #${state.painting.id}/96 "${state.painting.title}" · ${state.verdict.matchingSlips}/${state.verdict.totalSlips} signature slips (${state.verdict.signatureShare}%) · Final Score ${state.verdict.finalScore.toLocaleString('en-US')} (+${state.verdict.bonusPoints} verdict bonus)${hotseatNote}
+              <div style="font-size:12.5px;color:#d6f5e6;font-weight:700">
+                Case #${state.painting.id}/96 "${state.painting.title}" · ${state.verdict.matchingSlips}/${state.verdict.totalSlips} clue share (${state.verdict.signatureShare}%) · Score ${state.verdict.finalScore.toLocaleString('en-US')} (+${state.verdict.bonusPoints} bonus)${hotseatNote}
               </div>
             </div>
-            <div style="text-align:right">
+            <div style="text-align:right;flex-shrink:0">
               <div class="verdict-stars">${'★'.repeat(state.verdict.stars)}${'☆'.repeat(3 - state.verdict.stars)}</div>
-              <div style="font-family:var(--font-mono);font-size:11px;color:#fff">${state.verdict.stars} / 3 MASTERY STARS</div>
+              <div style="font-family:var(--font-mono);font-size:12.5px;font-weight:900;color:#fff">${state.verdict.stars} / 3 STARS</div>
             </div>
           </div>
         `;
@@ -382,11 +382,19 @@ export function createUiViews(actions) {
       return `<span class="mini-hall-chip ${cleared === 8 ? 'full' : cleared > 0 ? 'part' : ''}" style="border-color:${h.palette[2]}" title="Hall ${h.roman}: ${h.name} (${cleared}/8)">${h.roman}</span>`;
     }).join('');
 
+    const statusSubtitle = isTimedOut
+      ? `Audit clock expired · Logged ${foundCount}/${state.slips.length} slips before 00:00`
+      : isVerdict
+        ? `Verdict sealed (${foundCount}/${state.slips.length} slips verified) · Case #${state.painting.id}/96 closed in curator archive`
+        : allFound
+          ? `Evidence logged: ${foundCount}/${state.slips.length} slips · Ready for indictment`
+          : `Evidence logged: ${foundCount}/${state.slips.length} slips · Log ${state.slips.length - foundCount} more to unlock indictment`;
+
     return `
       <div class="ov-header">
         <div>
           <h2 class="ov-title">${isVerdict ? `FORENSIC TRIBUNAL VERDICT — CASE #${state.painting.id}/96` : state.view === 'ledger_modal' ? `RESTORER'S LEDGER — CASE #${state.painting.id}/96` : `ACCUSE THE FORGER — CASE #${state.painting.id}/96`}</h2>
-          <div class="ov-subtitle">Evidence logged: ${foundCount}/${state.slips.length} slips · ${allFound ? 'Ready for indictment' : `Log ${state.slips.length - foundCount} more to unlock indictment`}</div>
+          <div class="ov-subtitle">${statusSubtitle}</div>
         </div>
         <div style="display:flex;gap:8px">
           ${isVerdict ? `<button class="action-btn" data-next-painting="1">${nextLabel}</button><button class="action-btn secondary" data-replay-painting="1">REPLAY CASE</button>` : ''}

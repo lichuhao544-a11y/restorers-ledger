@@ -21,51 +21,135 @@ const TAU = Math.PI * 2;
 const disk = (ctx, x, y, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
 const seg = (ctx, x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
 
-/** Volumetric multi-puff sunset cloud with warm sunlit underside and twilight shadow crest. */
-function paintVolumetricCloud(ctx, cx, cy, span, height, rng) {
-  const puffs = 14;
-  // Pass 1: warm amber/coral sunlit underbelly
-  for (let i = 0; i < puffs; i += 1) {
-    const t = i / (puffs - 1) - 0.5;
-    const px = cx + t * span + (rng.next() - 0.5) * 16;
-    const py = cy + 5 + Math.abs(t) * height * 0.42 + (rng.next() - 0.5) * 6;
-    const rx = (0.14 + (0.5 - Math.abs(t)) * 0.24) * span;
-    const ry = height * (0.34 + (0.5 - Math.abs(t)) * 0.42);
-    const g = ctx.createRadialGradient(px, py + ry * 0.25, 2, px, py, Math.max(rx, ry));
-    g.addColorStop(0, 'rgba(255, 198, 128, 0.36)');
-    g.addColorStop(0.55, 'rgba(222, 126, 94, 0.20)');
-    g.addColorStop(1, 'rgba(140, 74, 82, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, TAU); ctx.fill();
+/** Organic wind-swept twilight cumulus bank with shadowed indigo crest, impasto body & sunlit apricot rim. */
+function paintVolumetricCloud(ctx, cx, cy, span, height, rng, sunX = 216, sunY = 236) {
+  ctx.save();
+  // Asymmetric cloud spine lobes (wider base, billowing peak shifted off-center, wispy windward tail)
+  const peakBias = (rng.next() - 0.5) * 0.28;
+  const lobes = [];
+  const count = 9;
+  for (let i = 0; i < count; i += 1) {
+    const u = i / (count - 1) - 0.5;
+    const distFromPeak = Math.abs(u - peakBias);
+    const bell = Math.max(0.22, Math.cos(Math.min(1, distFromPeak * 1.65) * Math.PI * 0.5));
+    const lx = cx + u * span + (rng.next() - 0.5) * (span * 0.08);
+    const ly = cy + (1 - bell) * height * 0.36 - bell * height * 0.32 + (rng.next() - 0.5) * 4;
+    const rx = span * (0.11 + bell * 0.14) * (0.86 + rng.next() * 0.28);
+    const ry = height * (0.28 + bell * 0.44) * (0.85 + rng.next() * 0.3);
+    const tilt = (u * 0.14) + (rng.next() - 0.5) * 0.18;
+    lobes.push({ lx, ly, rx, ry, tilt, bell });
   }
-  // Pass 2: soft violet-slate mid body & shadowed top crest
-  for (let i = 0; i < puffs; i += 1) {
-    const t = i / (puffs - 1) - 0.5;
-    const px = cx + t * span * 0.92 + (rng.next() - 0.5) * 14;
-    const py = cy - 3 - (0.5 - Math.abs(t)) * height * 0.55 + (rng.next() - 0.5) * 5;
-    const rx = (0.12 + (0.5 - Math.abs(t)) * 0.21) * span;
-    const ry = height * (0.28 + (0.5 - Math.abs(t)) * 0.36);
-    const g = ctx.createRadialGradient(px, py - ry * 0.2, 2, px, py, Math.max(rx, ry));
-    g.addColorStop(0, 'rgba(42, 52, 82, 0.42)');
-    g.addColorStop(0.6, 'rgba(72, 62, 92, 0.22)');
-    g.addColorStop(1, 'rgba(72, 62, 92, 0)');
+
+  // Pass 1: broad atmospheric plum-violet dusk cloud body (soft silhouette base)
+  for (const l of lobes) {
+    const g = ctx.createRadialGradient(l.lx, l.ly - l.ry * 0.18, 1, l.lx, l.ly, Math.max(l.rx, l.ry) * 1.12);
+    g.addColorStop(0, 'rgba(54, 52, 82, 0.34)');
+    g.addColorStop(0.55, 'rgba(84, 62, 88, 0.20)');
+    g.addColorStop(1, 'rgba(84, 62, 88, 0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(l.lx, l.ly, l.rx * 1.15, l.ry * 1.04, l.tilt, 0, TAU);
+    ctx.fill();
   }
+
+  // Pass 2: cool twilight-slate upper shadow crests (broken, non-uniform puffs)
+  for (let i = 0; i < lobes.length; i += 1) {
+    const l = lobes[i];
+    const ux = l.lx + (rng.next() - 0.5) * 8;
+    const uy = l.ly - l.ry * 0.36;
+    const g = ctx.createRadialGradient(ux, uy - 2, 1, ux, uy, Math.max(l.rx, l.ry) * 0.88);
+    g.addColorStop(0, 'rgba(26, 36, 62, 0.44)');
+    g.addColorStop(0.58, 'rgba(46, 48, 76, 0.22)');
+    g.addColorStop(1, 'rgba(46, 48, 76, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(ux, uy, l.rx * 0.86, l.ry * 0.72, l.tilt * 0.7, 0, TAU);
+    ctx.fill();
+  }
+
+  // Pass 3: sun-facing warm apricot & ember-gold underside rim (angled toward setting sun)
+  for (const l of lobes) {
+    const dx = sunX - l.lx;
+    const dy = sunY - l.ly;
+    const mag = Math.hypot(dx, dy) || 1;
+    const rxOff = (dx / mag) * Math.min(10, l.rx * 0.26);
+    const ryOff = Math.max(3, (dy / mag) * Math.min(9, l.ry * 0.52));
+    const gx = l.lx + rxOff;
+    const gy = l.ly + ryOff;
+    const g = ctx.createRadialGradient(gx, gy, 1, gx, gy, Math.max(l.rx, l.ry) * 0.92);
+    g.addColorStop(0, 'rgba(255, 214, 146, 0.44)');
+    g.addColorStop(0.42, 'rgba(238, 138, 86, 0.24)');
+    g.addColorStop(0.78, 'rgba(186, 90, 82, 0.08)');
+    g.addColorStop(1, 'rgba(186, 90, 82, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, l.rx * 0.94, l.ry * 0.58, l.tilt - 0.06, 0, TAU);
+    ctx.fill();
+  }
+
+  // Pass 4: painterly dry-brush horizontal/wind-tilted cloud streaks to dissolve smooth gradients
+  for (let s = 0; s < 16; s += 1) {
+    const l = lobes[s % lobes.length];
+    const sx = l.lx + (rng.next() - 0.5) * l.rx * 1.4;
+    const sy = l.ly + (rng.next() - 0.2) * l.ry * 0.85;
+    const sw = 12 + rng.next() * 28;
+    const sh = 1.4 + rng.next() * 2.4;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.08 + (rng.next() - 0.5) * 0.12);
+    ctx.fillStyle = sy > l.ly
+      ? `rgba(255, 206, 136, ${(0.14 + rng.next() * 0.16).toFixed(3)})`
+      : `rgba(38, 44, 74, ${(0.12 + rng.next() * 0.14).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, sw * 0.5, sh, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** High-altitude wind-drawn cirrus streaks catching last golden-rose twilight light. */
+function paintCirrusWisps(ctx, rng) {
+  ctx.save();
+  const bands = [
+    [24, 34, 152, 24, 248, 38, 'rgba(232, 168, 134, 0.15)'],
+    [258, 28, 396, 18, 526, 36, 'rgba(208, 154, 146, 0.13)'],
+    [68, 96, 194, 82, 312, 98, 'rgba(255, 204, 138, 0.18)'],
+    [332, 114, 434, 102, 542, 118, 'rgba(244, 174, 122, 0.15)'],
+  ];
+  for (const [x0, y0, cx, cy, x1, y1, col] of bands) {
+    ctx.strokeStyle = col;
+    for (let k = 0; k < 4; k += 1) {
+      const dy = (k - 1.5) * 2.8 + (rng.next() - 0.5) * 2;
+      ctx.lineWidth = 1.2 + rng.next() * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x0 + k * 9, y0 + dy);
+      ctx.quadraticCurveTo(cx, cy + dy * 0.7, x1 - k * 6, y1 + dy);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 /** Subtle painterly oil brushwork dabs across sky & water for organic hand-painted feel. */
 export function paintOilBrushTexture(ctx, rng, alpha = 0.045) {
   ctx.save();
-  for (let i = 0; i < 190; i += 1) {
+  for (let i = 0; i < 230; i += 1) {
     const bx = rng.next() * W;
     const by = rng.next() * H;
-    const bw = 10 + rng.next() * 24;
-    const bh = 1.6 + rng.next() * 2.6;
-    ctx.fillStyle = rng.next() > 0.5
-      ? `rgba(255, 232, 188, ${(alpha * (0.5 + rng.next())).toFixed(3)})`
-      : `rgba(18, 22, 34, ${(alpha * (0.5 + rng.next())).toFixed(3)})`;
-    ctx.fillRect(bx, by, bw, bh);
+    const bw = 9 + rng.next() * 22;
+    const bh = 1.4 + rng.next() * 2.8;
+    const tilt = (rng.next() - 0.5) * 0.24;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(tilt);
+    ctx.fillStyle = rng.next() > 0.48
+      ? `rgba(255, 232, 188, ${(alpha * (0.45 + rng.next())).toFixed(3)})`
+      : `rgba(18, 22, 34, ${(alpha * (0.45 + rng.next())).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, bw * 0.5, bh * 0.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -79,207 +163,297 @@ export function drawPainterlyHarborBackdrop(ctx, variant, rng) {
 
   // 1. Seven-stop rich atmospheric twilight sky
   const sky = ctx.createLinearGradient(0, 0, 0, 272);
-  sky.addColorStop(0.0, '#0d192e');
-  sky.addColorStop(0.22, '#1d2f4d');
-  sky.addColorStop(0.46, '#484563');
-  sky.addColorStop(0.68, '#93554d');
-  sky.addColorStop(0.84, '#d9854c');
-  sky.addColorStop(0.95, '#f2ba6d');
-  sky.addColorStop(1.0, '#fce09e');
+  sky.addColorStop(0.0, '#0b1629');
+  sky.addColorStop(0.20, '#1c2d4c');
+  sky.addColorStop(0.44, '#474363');
+  sky.addColorStop(0.66, '#96544d');
+  sky.addColorStop(0.83, '#db8449');
+  sky.addColorStop(0.94, '#f4bc6c');
+  sky.addColorStop(1.0, '#fde2a4');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, 274);
 
   // 2. Solar horizon radiance + crepuscular twilight rays
-  const sunGlow = ctx.createRadialGradient(sunX, sunY, 5, sunX, sunY, 178);
-  sunGlow.addColorStop(0, 'rgba(255, 245, 204, 0.96)');
-  sunGlow.addColorStop(0.18, 'rgba(255, 206, 128, 0.65)');
-  sunGlow.addColorStop(0.45, 'rgba(232, 134, 78, 0.28)');
-  sunGlow.addColorStop(1, 'rgba(232, 134, 78, 0)');
+  const sunGlow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 192);
+  sunGlow.addColorStop(0, 'rgba(255, 248, 212, 0.98)');
+  sunGlow.addColorStop(0.16, 'rgba(255, 208, 128, 0.68)');
+  sunGlow.addColorStop(0.42, 'rgba(234, 134, 78, 0.30)');
+  sunGlow.addColorStop(0.75, 'rgba(182, 86, 78, 0.09)');
+  sunGlow.addColorStop(1, 'rgba(182, 86, 78, 0)');
   ctx.fillStyle = sunGlow;
-  ctx.fillRect(0, 50, W, 230);
+  ctx.fillRect(0, 42, W, 238);
 
-  for (let i = 0; i < 6; i += 1) {
-    const a = -Math.PI * 0.85 + i * 0.28;
-    const rg = ctx.createLinearGradient(sunX, sunY, sunX + Math.cos(a) * 260, sunY + Math.sin(a) * 220);
-    rg.addColorStop(0, 'rgba(255, 224, 152, 0.14)');
-    rg.addColorStop(1, 'rgba(255, 224, 152, 0)');
+  for (let i = 0; i < 7; i += 1) {
+    const a = -Math.PI * 0.88 + i * 0.24;
+    const rg = ctx.createLinearGradient(sunX, sunY, sunX + Math.cos(a) * 270, sunY + Math.sin(a) * 230);
+    rg.addColorStop(0, 'rgba(255, 228, 160, 0.13)');
+    rg.addColorStop(1, 'rgba(255, 228, 160, 0)');
     ctx.fillStyle = rg;
     ctx.beginPath();
     ctx.moveTo(sunX, sunY);
-    ctx.lineTo(sunX + Math.cos(a - 0.06) * 270, sunY + Math.sin(a - 0.06) * 230);
-    ctx.lineTo(sunX + Math.cos(a + 0.06) * 270, sunY + Math.sin(a + 0.06) * 230);
+    ctx.lineTo(sunX + Math.cos(a - 0.055) * 280, sunY + Math.sin(a - 0.055) * 235);
+    ctx.lineTo(sunX + Math.cos(a + 0.055) * 280, sunY + Math.sin(a + 0.055) * 235);
     ctx.closePath();
     ctx.fill();
   }
 
   // Faint evening stars in zenith indigo
-  for (let i = 0; i < 16; i += 1) {
-    disk(ctx, 18 + rng.next() * (W - 36), 12 + rng.next() * 76, 0.7 + rng.next() * 0.9, `rgba(255,244,214,${(0.3 + rng.next() * 0.45).toFixed(2)})`);
+  for (let i = 0; i < 18; i += 1) {
+    disk(ctx, 18 + rng.next() * (W - 36), 10 + rng.next() * 72, 0.65 + rng.next() * 0.85, `rgba(255,244,214,${(0.28 + rng.next() * 0.44).toFixed(2)})`);
   }
 
-  // 3. Painterly volumetric sunset cloud banks
-  paintVolumetricCloud(ctx, 94, 58, 172, 26, rng);
-  paintVolumetricCloud(ctx, 294, 48, 210, 30, rng);
-  paintVolumetricCloud(ctx, 444, 86, 155, 22, rng);
-  paintVolumetricCloud(ctx, 182, 114, 150, 18, rng);
-  paintVolumetricCloud(ctx, 372, 134, 132, 15, rng);
+  // 3. High cirrus wisps + sweeping asymmetric sunset cumulus clouds (clean sky preserved around gulls & beacon)
+  paintCirrusWisps(ctx, rng);
+  paintVolumetricCloud(ctx, 76, 52, 188, 30, rng, sunX, sunY);
+  paintVolumetricCloud(ctx, 314, 42, 236, 34, rng, sunX, sunY);
+  paintVolumetricCloud(ctx, 188, 118, 158, 18, rng, sunX, sunY);
+  paintVolumetricCloud(ctx, 412, 92, 174, 22, rng, sunX, sunY);
+  paintVolumetricCloud(ctx, 342, 146, 134, 14, rng, sunX, sunY);
 
-  // 4. Three atmospheric perspective headland ridges + harbor town silhouettes
-  const drawRidge = (pts, fill) => {
-    ctx.fillStyle = fill;
+  // 4. Three atmospheric perspective headland ridges (smooth quadratic-curve organic crests)
+  const drawSmoothRidge = (pts, fill, rimFill) => {
     ctx.beginPath();
     ctx.moveTo(0, 272);
-    for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-    ctx.lineTo(W, 272); ctx.closePath(); ctx.fill();
+    ctx.lineTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length - 2; i += 2) {
+      const mx = (pts[i] + pts[i + 2]) * 0.5;
+      const my = (pts[i + 1] + pts[i + 3]) * 0.5;
+      ctx.quadraticCurveTo(pts[i], pts[i + 1], mx, my);
+    }
+    ctx.lineTo(pts[pts.length - 2], pts[pts.length - 1]);
+    ctx.lineTo(W, 272);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (rimFill) {
+      ctx.strokeStyle = rimFill;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length - 2; i += 2) {
+        const mx = (pts[i] + pts[i + 2]) * 0.5;
+        const my = (pts[i + 1] + pts[i + 3]) * 0.5;
+        ctx.quadraticCurveTo(pts[i], pts[i + 1], mx, my);
+      }
+      ctx.stroke();
+    }
   };
-  drawRidge([0, 240, 56, 216, 128, 232, 206, 226, 286, 208, 372, 228, 456, 212, W, 230], 'rgba(72, 62, 86, 0.56)');
-  drawRidge([0, 250, 74, 226, 154, 246, 242, 238, 330, 222, 424, 242, 502, 228, W, 242], '#33374f');
-  drawRidge([0, 258, 92, 238, 178, 254, 272, 248, 376, 238, 474, 250, W, 246], '#23283b');
+  drawSmoothRidge([0, 238, 48, 214, 118, 232, 198, 224, 282, 206, 368, 226, 452, 210, W, 228], 'rgba(76, 62, 88, 0.52)', 'rgba(246, 184, 128, 0.16)');
+  drawSmoothRidge([0, 248, 68, 224, 148, 244, 236, 236, 326, 220, 420, 240, 498, 226, W, 240], '#343750', 'rgba(220, 152, 112, 0.12)');
+  drawSmoothRidge([0, 256, 86, 236, 174, 252, 268, 246, 372, 236, 472, 248, W, 244], '#23283b', null);
 
   // Atmospheric golden mist band along far shoreline
-  const mist = ctx.createLinearGradient(0, 236, 0, 270);
+  const mist = ctx.createLinearGradient(0, 230, 0, 270);
   mist.addColorStop(0, 'rgba(246, 184, 116, 0)');
-  mist.addColorStop(0.6, 'rgba(246, 184, 116, 0.22)');
+  mist.addColorStop(0.55, 'rgba(246, 184, 116, 0.25)');
   mist.addColorStop(1, 'rgba(246, 184, 116, 0)');
-  ctx.fillStyle = mist; ctx.fillRect(0, 236, W, 34);
+  ctx.fillStyle = mist; ctx.fillRect(0, 230, W, 40);
 
-  // Distant harbor town roofs, church spire & warm evening window lights
+  // Varied distant harbor town silhouettes: Dutch gables, sloped roofs, church belfry, distant mast forest
   const town = [
-    [10, 228, 18, 24], [30, 234, 15, 18], [47, 224, 20, 28], [126, 236, 22, 18],
-    [150, 232, 16, 22], [386, 228, 20, 26], [408, 222, 24, 32], [434, 232, 18, 22],
+    [6, 226, 17, 26, 'gable'], [24, 234, 14, 18, 'shed'], [39, 221, 19, 31, 'gable'], [60, 231, 15, 21, 'flat'],
+    [122, 236, 20, 18, 'gable'], [144, 230, 15, 24, 'shed'], [161, 239, 13, 15, 'flat'],
+    [382, 228, 18, 26, 'gable'], [402, 220, 23, 34, 'gable'], [427, 230, 17, 24, 'shed'], [446, 236, 14, 18, 'flat'],
   ];
-  for (const [tx, ty, tw, th] of town) {
-    ctx.fillStyle = '#1d2233';
+  for (const [tx, ty, tw, th, roof] of town) {
+    ctx.fillStyle = '#1c2132';
     ctx.fillRect(tx, ty, tw, th);
-    ctx.beginPath(); ctx.moveTo(tx - 2, ty); ctx.lineTo(tx + tw / 2, ty - 8); ctx.lineTo(tx + tw + 2, ty); ctx.closePath(); ctx.fill();
+    if (roof === 'gable') {
+      ctx.beginPath(); ctx.moveTo(tx - 2, ty); ctx.lineTo(tx + tw * 0.5, ty - 9); ctx.lineTo(tx + tw + 2, ty); ctx.closePath(); ctx.fill();
+    } else if (roof === 'shed') {
+      ctx.beginPath(); ctx.moveTo(tx - 1, ty); ctx.lineTo(tx + tw + 1, ty - 6); ctx.lineTo(tx + tw + 1, ty); ctx.closePath(); ctx.fill();
+    }
     for (let wy = ty + 5; wy < ty + th - 6; wy += 7) {
       for (let wx = tx + 4; wx < tx + tw - 5; wx += 6) {
-        if (((wx + wy) % 3) !== 0) {
-          ctx.fillStyle = 'rgba(255, 204, 112, 0.72)';
-          ctx.fillRect(wx, wy, 2.6, 3.6);
+        if (((wx * 3 + wy) % 4) !== 0) {
+          ctx.fillStyle = 'rgba(255, 202, 112, 0.72)';
+          ctx.fillRect(wx, wy, 2.4, 3.4);
         }
       }
     }
   }
-  // Distant spire silhouette
-  ctx.fillStyle = '#1b2030';
-  ctx.beginPath(); ctx.moveTo(54, 224); ctx.lineTo(57, 202); ctx.lineTo(60, 224); ctx.closePath(); ctx.fill();
+  // Distant church spire & slender moored mast silhouettes along far shore
+  ctx.fillStyle = '#191e2e';
+  ctx.beginPath(); ctx.moveTo(46, 221); ctx.lineTo(48.5, 196); ctx.lineTo(51, 221); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(30, 34, 52, 0.72)'; ctx.lineWidth = 1;
+  for (const [mx, mh] of [[116, 28], [134, 24], [174, 22], [374, 26], [392, 21]]) {
+    seg(ctx, mx, 256, mx, 256 - mh);
+    seg(ctx, mx - 5, 256 - mh * 0.65, mx + 5, 256 - mh * 0.6);
+  }
+  // Light atmospheric veil softening far town into horizon distance
+  ctx.fillStyle = 'rgba(232, 168, 114, 0.08)';
+  ctx.fillRect(0, 214, W, 44);
 
-  // 5. Harbor water with reflected twilight gradient & perspective ripples
+  // 5. Harbor water with reflected twilight gradient & painterly impressionist wave dabs
   const water = ctx.createLinearGradient(0, 268, 0, H);
-  water.addColorStop(0.0, '#6a5658');
-  water.addColorStop(0.14, '#444b63');
-  water.addColorStop(0.38, '#283952');
-  water.addColorStop(0.72, '#18263b');
-  water.addColorStop(1.0, '#0f1826');
+  water.addColorStop(0.0, '#6e575a');
+  water.addColorStop(0.14, '#444b64');
+  water.addColorStop(0.38, '#263851');
+  water.addColorStop(0.72, '#162438');
+  water.addColorStop(1.0, '#0d1624');
   ctx.fillStyle = water;
   ctx.fillRect(0, 268, W, H - 268);
 
-  // Soft reflected warm glow from sunset, warehouse windows, and lighthouse
+  // Soft reflected warm sunset column across harbor bay
   const reflSun = ctx.createLinearGradient(sunX, 268, sunX, H);
-  reflSun.addColorStop(0, 'rgba(255, 210, 128, 0.56)');
-  reflSun.addColorStop(0.45, 'rgba(235, 146, 86, 0.24)');
+  reflSun.addColorStop(0, 'rgba(255, 214, 134, 0.58)');
+  reflSun.addColorStop(0.45, 'rgba(235, 146, 86, 0.25)');
   reflSun.addColorStop(1, 'rgba(235, 146, 86, 0)');
   ctx.fillStyle = reflSun;
-  ctx.fillRect(sunX - 58, 268, 116, H - 268);
+  ctx.fillRect(sunX - 64, 268, 128, H - 268);
 
-  // Perspective horizontal wave strokes (tight near horizon, wider & deeper in foreground)
-  for (let row = 0; row < 48; row += 1) {
-    const t = row / 47;
-    const wy = 270 + Math.pow(t, 1.38) * (H - 274);
-    const thickness = 1 + t * 2.2;
-    const sunSpan = (1 - t * 0.45) * 96 + Math.sin(row * 1.7) * 18;
-    const jitter = Math.sin(row * 2.3) * (6 + t * 14);
-    // Golden solar shimmer fragments
-    ctx.fillStyle = `rgba(255, 208, 128, ${(0.34 * (1 - t * 0.65)).toFixed(3)})`;
-    ctx.fillRect(sunX - sunSpan * 0.5 + jitter, wy, sunSpan * 0.55, thickness);
-    ctx.fillRect(sunX + sunSpan * 0.12 - jitter * 0.5, wy + 1, sunSpan * 0.34, thickness * 0.85);
-    // Ambient sky-blue & dark trough painterly wave dabs
-    for (let k = 0; k < 4; k += 1) {
-      const wx = ((row * 137 + k * 149) % (W - 60));
-      const ww = 16 + t * 38;
-      ctx.fillStyle = k % 2 === 0 ? `rgba(116, 146, 178, ${(0.12 * (1 - t * 0.4)).toFixed(3)})` : `rgba(10, 16, 26, ${(0.32 + t * 0.22).toFixed(3)})`;
-      ctx.fillRect(wx, wy, ww, thickness * 0.9);
+  // Organic perspective impressionist wave strokes (curved broken brush dabs, not uniform bars)
+  for (let row = 0; row < 54; row += 1) {
+    const t = row / 53;
+    const wy = 270 + Math.pow(t, 1.36) * (H - 275);
+    const thickness = 0.9 + t * 2.1;
+    const sunSpan = (1 - t * 0.42) * 102 + Math.sin(row * 1.9) * 20;
+    const jitter = Math.sin(row * 2.7 + variant) * (7 + t * 16);
+    // Shimmering gold & apricot sunset reflection strokes
+    ctx.strokeStyle = `rgba(255, 214, 134, ${(0.36 * (1 - t * 0.62)).toFixed(3)})`;
+    ctx.lineWidth = thickness;
+    ctx.beginPath();
+    ctx.moveTo(sunX - sunSpan * 0.52 + jitter, wy);
+    ctx.quadraticCurveTo(sunX - sunSpan * 0.14 + jitter, wy - 1.1, sunX + sunSpan * 0.14 + jitter, wy + 0.5);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(244, 152, 92, ${(0.22 * (1 - t * 0.55)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(sunX + sunSpan * 0.10 - jitter * 0.45, wy + 1.2);
+    ctx.quadraticCurveTo(sunX + sunSpan * 0.30 - jitter * 0.45, wy + 0.2, sunX + sunSpan * 0.46 - jitter * 0.45, wy + 1.4);
+    ctx.stroke();
+
+    // Ambient twilight sky-blue, plum & deep navy wave troughs
+    for (let k = 0; k < 5; k += 1) {
+      const wx = ((row * 143 + k * 127 + (row % 3) * 19) % (W - 44));
+      const ww = 12 + t * 34 + (k % 3) * 6;
+      const strokeCol = k % 3 === 0
+        ? `rgba(126, 152, 184, ${(0.12 * (1 - t * 0.35)).toFixed(3)})`
+        : k % 3 === 1
+          ? `rgba(128, 92, 114, ${(0.10 * (1 - t * 0.45)).toFixed(3)})`
+          : `rgba(9, 15, 24, ${(0.30 + t * 0.22).toFixed(3)})`;
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = thickness * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.quadraticCurveTo(wx + ww * 0.5, wy + ((row + k) % 2 === 0 ? -1.1 : 1.1), wx + ww, wy);
+      ctx.stroke();
     }
   }
 
-  // Reflected lighthouse red-white bands & beacon streak on far-right water
-  for (let i = 0; i < 16; i += 1) {
-    const ry = 328 + i * 5.2;
-    const dx = Math.sin(i * 1.4) * 5;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(196, 70, 60, 0.28)' : 'rgba(248, 224, 162, 0.22)';
-    ctx.fillRect(488 + dx, ry, 32 - i * 0.6, 2.4);
+  // Reflected lighthouse crimson & ivory bands rippling on far-right harbor water
+  for (let i = 0; i < 18; i += 1) {
+    const ry = 326 + i * 4.8;
+    const dx = Math.sin(i * 1.5) * 6;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(198, 72, 62, 0.28)' : 'rgba(250, 224, 166, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(502 + dx, ry, Math.max(6, 16 - i * 0.38), 1.3, 0, 0, TAU);
+    ctx.fill();
   }
 
-  // 6. Left granite embankment & weathered timber dock
+  // 6. Left weathered granite embankment, stone coping, mooring iron ring & stacked harbor cargo
   const leftQuay = ctx.createLinearGradient(0, 246, 0, 324);
-  leftQuay.addColorStop(0, '#6b5b4e');
-  leftQuay.addColorStop(0.28, '#4a3d34');
-  leftQuay.addColorStop(1, '#221c17');
+  leftQuay.addColorStop(0, '#726052');
+  leftQuay.addColorStop(0.28, '#4c3e35');
+  leftQuay.addColorStop(1, '#201a16');
   ctx.fillStyle = leftQuay;
   ctx.beginPath(); ctx.moveTo(0, 246); ctx.lineTo(156, 246); ctx.lineTo(148, 306); ctx.lineTo(0, 322); ctx.closePath(); ctx.fill();
-  // Warm sunset top coping stone highlight
-  ctx.fillStyle = '#a3896e'; ctx.fillRect(0, 245, 156, 3.5);
-  // Granite ashlar joints on left embankment
-  ctx.strokeStyle = 'rgba(20,15,12,0.48)'; ctx.lineWidth = 1;
+  // Warm sunset top coping stone highlight & bevel shadow
+  ctx.fillStyle = '#b49472'; ctx.fillRect(0, 245, 156, 3.2);
+  ctx.fillStyle = 'rgba(20, 14, 10, 0.42)'; ctx.fillRect(0, 248.2, 156, 2.2);
+  // Irregular weathered ashlar masonry blocks on left quay
   for (let r = 0; r < 5; r += 1) {
-    const yy = 258 + r * 11; seg(ctx, 0, yy, 154 - r * 2, yy - 1);
-    for (let xx = 14 + (r % 2) * 16; xx < 146; xx += 32) seg(ctx, xx, yy, xx, yy + 11);
+    const yy = 256 + r * 11;
+    for (let xx = (r % 2) * 14; xx < 146; xx += 30) {
+      const tone = ((xx * 5 + r * 11) % 5) * 4 - 8;
+      ctx.fillStyle = `rgb(${76 + tone}, ${63 + tone}, ${53 + tone})`;
+      ctx.fillRect(xx + 1, yy + 1, 27, 9);
+      ctx.strokeStyle = 'rgba(18, 13, 10, 0.5)'; ctx.lineWidth = 0.9;
+      ctx.strokeRect(xx, yy, 29, 10.5);
+    }
   }
+  ctx.fillStyle = 'rgba(16, 36, 30, 0.52)'; ctx.fillRect(0, 302, 148, 12);
 
-  // 7. Right masonry quay wall, coping stones, timber pilings & wet tide line
+  // 7. Right masonry quay wall, coping stones, timber pilings, iron rings, draped chains & tide line
   const rightQuay = ctx.createLinearGradient(224, 256, 224, 336);
-  rightQuay.addColorStop(0, '#69584a');
-  rightQuay.addColorStop(0.22, '#4c3f35');
+  rightQuay.addColorStop(0, '#6e5c4d');
+  rightQuay.addColorStop(0.22, '#4d4036');
   rightQuay.addColorStop(0.8, '#2b231d');
-  rightQuay.addColorStop(1, '#181410');
+  rightQuay.addColorStop(1, '#16120e');
   ctx.fillStyle = rightQuay;
   ctx.beginPath(); ctx.moveTo(222, 264); ctx.lineTo(W, 254); ctx.lineTo(W, 332); ctx.lineTo(238, 324); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#a98d70'; ctx.lineWidth = 3; seg(ctx, 222, 264, W, 254);
+  ctx.strokeStyle = '#b59675'; ctx.lineWidth = 3; seg(ctx, 222, 264, W, 254);
 
   // Textured individual dressed stones along right quay
   for (let row = 0; row < 5; row += 1) {
     const y = 272 + row * 11;
     for (let x = 236 + (row % 2) * 15; x < W - 4; x += 30) {
-      const shade = ((x * 7 + row * 13) % 5) * 4 - 8;
+      const shade = ((x * 7 + row * 13) % 5) * 5 - 10;
       ctx.fillStyle = `rgb(${78 + shade}, ${65 + shade}, ${55 + shade})`;
       ctx.fillRect(x + 1, y + 1, 27, 9);
       ctx.strokeStyle = 'rgba(18,14,11,0.5)'; ctx.lineWidth = 0.9;
       ctx.strokeRect(x, y, 29, 10.5);
     }
   }
-  // Mossy dark tide band + water foam lapping quay base
-  ctx.fillStyle = 'rgba(18, 38, 32, 0.55)'; ctx.fillRect(236, 316, W - 236, 12);
-  ctx.strokeStyle = 'rgba(218, 228, 236, 0.34)'; ctx.lineWidth = 1.4;
-  for (let x = 240; x < W; x += 22) seg(ctx, x, 325 + Math.sin(x) * 1.5, x + 13, 325);
+  // Mossy dark tide band + organic harbor water foam lapping quay base
+  ctx.fillStyle = 'rgba(16, 38, 32, 0.58)'; ctx.fillRect(236, 316, W - 236, 12);
+  ctx.strokeStyle = 'rgba(222, 232, 240, 0.36)'; ctx.lineWidth = 1.4;
+  for (let x = 240; x < W; x += 19) {
+    ctx.beginPath();
+    ctx.moveTo(x, 325 + Math.sin(x * 0.2) * 1.4);
+    ctx.quadraticCurveTo(x + 6, 323.5, x + 12, 325.4);
+    ctx.stroke();
+  }
 
-  // Heavy tarred timber pilings with wet reflections & draped mooring rope
+  // Heavy tarred timber pilings with sunlit rim, iron band, wet reflections & draped harbor chains
   for (let x = 250; x < W; x += 48) {
-    const pg = ctx.createLinearGradient(x, 312, x + 10, 312);
-    pg.addColorStop(0, '#3e3024'); pg.addColorStop(0.55, '#261d16'); pg.addColorStop(1, '#140f0b');
+    const pg = ctx.createLinearGradient(x, 310, x + 10, 310);
+    pg.addColorStop(0, '#5e4430'); pg.addColorStop(0.38, '#36271d'); pg.addColorStop(1, '#140f0b');
     ctx.fillStyle = pg; ctx.fillRect(x, 310, 10, 38);
-    ctx.fillStyle = 'rgba(15, 20, 28, 0.45)'; ctx.fillRect(x + 1, 348, 8, 20);
+    ctx.fillStyle = '#20242a'; ctx.fillRect(x - 1, 316, 12, 2.6);
+    ctx.fillStyle = 'rgba(12, 18, 26, 0.48)'; ctx.fillRect(x + 1, 348, 8, 22);
+    // Cast-iron mooring ring bolted near quay waterline
+    ctx.strokeStyle = '#3c3633'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x + 5, 303, 3.6, 0, TAU); ctx.stroke();
   }
-  // Draped hemp rope swags along timber fenders
-  ctx.strokeStyle = '#9c7c52'; ctx.lineWidth = 1.6;
+  // Draped hemp rope & rusted iron chain swags along timber fenders
   for (let x = 255; x < W - 48; x += 48) {
-    ctx.beginPath(); ctx.moveTo(x, 314); ctx.quadraticCurveTo(x + 24, 324, x + 48, 314); ctx.stroke();
+    ctx.strokeStyle = '#9c7c52'; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(x, 314); ctx.quadraticCurveTo(x + 24, 325, x + 48, 314); ctx.stroke();
+    ctx.strokeStyle = 'rgba(42, 36, 34, 0.72)'; ctx.lineWidth = 1.2;
+    ctx.setLineDash([2.5, 2]);
+    ctx.beginPath(); ctx.moveTo(x + 2, 305); ctx.quadraticCurveTo(x + 24, 317, x + 46, 305); ctx.stroke();
+    ctx.setLineDash([]);
   }
 
-  // Dockside cargo barrels, crates & weathered rocky headland beneath lighthouse
-  ctx.fillStyle = '#6f4c31'; ctx.fillRect(24, 256, 24, 20);
-  ctx.strokeStyle = '#2d1c10'; ctx.lineWidth = 1.2; ctx.strokeRect(24, 256, 24, 20); seg(ctx, 24, 256, 48, 276); seg(ctx, 48, 256, 24, 276);
-  // Small wooden barrel next to crate
-  ctx.fillStyle = '#7d5232'; ctx.beginPath(); ctx.ellipse(56, 267, 7, 10, 0, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#222429'; ctx.lineWidth = 1.2; seg(ctx, 49, 263, 63, 263); seg(ctx, 49, 271, 63, 271);
+  // Dockside cargo crate, tarped bale, coiled mooring line & wooden barrel
+  ctx.fillStyle = '#714d31'; ctx.fillRect(20, 255, 25, 21);
+  ctx.fillStyle = '#9e7046'; ctx.fillRect(20, 255, 25, 3);
+  ctx.strokeStyle = '#2b1b0f'; ctx.lineWidth = 1.2; ctx.strokeRect(20, 255, 25, 21); seg(ctx, 20, 255, 45, 276); seg(ctx, 45, 255, 20, 276);
+  // Staved wooden barrel next to crate
+  const brl = ctx.createLinearGradient(47, 267, 62, 267);
+  brl.addColorStop(0, '#5a3820'); brl.addColorStop(0.6, '#94623c'); brl.addColorStop(1, '#3d2414');
+  ctx.fillStyle = brl; ctx.beginPath(); ctx.ellipse(55, 267, 7.5, 10, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#1f2228'; ctx.lineWidth = 1.2; seg(ctx, 48, 263, 62, 263); seg(ctx, 48, 271, 62, 271);
+  // Coiled rope stack on stone edge
+  ctx.strokeStyle = '#b4905c'; ctx.lineWidth = 1.6;
+  for (let c = 0; c < 3; c += 1) { ctx.beginPath(); ctx.ellipse(134, 251 - c * 1.6, 8 - c * 1.2, 2.4, 0, 0, TAU); ctx.stroke(); }
 
-  // Rocky breakwater mound under right lighthouse
-  ctx.fillStyle = '#2f2928';
-  ctx.beginPath(); ctx.moveTo(466, 260); ctx.lineTo(482, 244); ctx.lineTo(526, 244); ctx.lineTo(548, 258); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#4f443f';
-  ctx.beginPath(); ctx.moveTo(474, 256); ctx.lineTo(494, 246); ctx.lineTo(518, 248); ctx.lineTo(532, 257); ctx.closePath(); ctx.fill();
+  // Jagged layered granite headland rocks & crashing sea spray beneath right lighthouse
+  ctx.fillStyle = '#262224';
+  ctx.beginPath();
+  ctx.moveTo(458, 262); ctx.lineTo(468, 249); ctx.lineTo(478, 252); ctx.lineTo(488, 240);
+  ctx.lineTo(506, 242); ctx.lineTo(520, 238); ctx.lineTo(536, 246); ctx.lineTo(552, 252);
+  ctx.lineTo(W, 264); ctx.lineTo(458, 264); ctx.closePath(); ctx.fill();
+  // Sunlit rock facets catching warm amber west glow
+  ctx.fillStyle = '#5c4b42';
+  ctx.beginPath(); ctx.moveTo(468, 258); ctx.lineTo(486, 242); ctx.lineTo(498, 248); ctx.lineTo(490, 259); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#483c38';
+  ctx.beginPath(); ctx.moveTo(502, 257); ctx.lineTo(518, 241); ctx.lineTo(532, 248); ctx.lineTo(528, 259); ctx.closePath(); ctx.fill();
+  // Soft sea foam splashes curling along rocks
+  ctx.strokeStyle = 'rgba(242, 236, 224, 0.56)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(462, 260); ctx.quadraticCurveTo(476, 254, 492, 259); ctx.quadraticCurveTo(516, 255, 544, 260); ctx.stroke();
 
-  paintOilBrushTexture(ctx, rng, 0.042);
+  paintOilBrushTexture(ctx, rng, 0.045);
   ctx.restore();
 }
 

@@ -52,13 +52,13 @@ function buildHarborSlots(painting, rng) {
       },
     },
     {
-      id: 'clock-tower', kind: 'clock_tower', x: 342, y: 166, r: 26, regionLabel: 'the brick harbormaster clocktower dial',
+      id: 'clock-tower', kind: 'clock_tower', x: 342, y: 158, r: 26, regionLabel: 'the brick harbormaster clocktower dial',
       base: { radius: 19, withTurret: true, hourDeg: -145, minDeg: -35, hasTicks: true, hasSecondHand: false, bezelColor: '#d4a64e', dialColor: '#f5ecd4' },
       variants: {
-        vance: { type: 'rotation', logText: 'harbor clock hands: 10:10 → 02:45', forged: { hourDeg: 18, minDeg: 180 }, hx: 342, hy: 166, hr: 28 },
-        moretti: { type: 'missing_trim', logText: 'harbor clock ticks: 12 → erased', forged: { hasTicks: false }, hx: 342, hy: 166, hr: 28 },
-        kessler: { type: 'extra_fixture', logText: 'harbor clock red hand: none → added', forged: { hasSecondHand: true }, hx: 342, hy: 166, hr: 28 },
-        delacroix: { type: 'glaze_tint', logText: 'harbor clock dial: ivory → celadon', forged: { bezelColor: '#3b6cb5', dialColor: '#bfe6f0' }, hx: 342, hy: 166, hr: 28 },
+        vance: { type: 'rotation', logText: 'harbor clock hands: 10:10 → 02:45', forged: { hourDeg: 18, minDeg: 180 }, hx: 342, hy: 158, hr: 28 },
+        moretti: { type: 'missing_trim', logText: 'harbor clock ticks: 12 → erased', forged: { hasTicks: false }, hx: 342, hy: 158, hr: 28 },
+        kessler: { type: 'extra_fixture', logText: 'harbor clock red hand: none → added', forged: { hasSecondHand: true }, hx: 342, hy: 158, hr: 28 },
+        delacroix: { type: 'glaze_tint', logText: 'harbor clock dial: ivory → celadon', forged: { bezelColor: '#3b6cb5', dialColor: '#bfe6f0' }, hx: 342, hy: 158, hr: 28 },
       },
     },
     {
@@ -172,13 +172,13 @@ function buildUkiyoeSlots(painting, rng) {
       },
     },
     {
-      id: 'u03-pine', kind: 'pine_bough', x: 84 + j(), y: 122, r: 34, regionLabel: 'the overhanging black pine bough on the left',
+      id: 'u03-pine', kind: 'pine_bough', x: 88 + j(), y: 142, r: 34, regionLabel: 'the overhanging black pine bough on the left',
       base: { clusters: 3, needleColor: '#264d36', flipPine: false },
       variants: {
-        moretti: { type: 'omission', logText: 'pine needle tufts: 3 → 2', forged: { clusters: 2 }, hx: 84, hy: 112, hr: 38 },
-        kessler: { type: 'addition', logText: 'pine needle tufts: 3 → 4', forged: { clusters: 4 }, hx: 84, hy: 114, hr: 40 },
-        delacroix: { type: 'glaze_tint', logText: 'pine foliage wash: deep pine → autumn maple', forged: { needleColor: '#b8422b' }, hx: 90, hy: 112, hr: 38 },
-        vance: { type: 'mirror_flip', logText: 'pine bough sweep: inward → reversed', forged: { flipPine: true }, hx: 84, hy: 118, hr: 42 },
+        moretti: { type: 'omission', logText: 'pine needle tufts: 3 → 2', forged: { clusters: 2 }, hx: 88, hy: 132, hr: 38 },
+        kessler: { type: 'addition', logText: 'pine needle tufts: 3 → 4', forged: { clusters: 4 }, hx: 88, hy: 134, hr: 40 },
+        delacroix: { type: 'glaze_tint', logText: 'pine foliage wash: deep pine → autumn maple', forged: { needleColor: '#b8422b' }, hx: 94, hy: 132, hr: 38 },
+        vance: { type: 'mirror_flip', logText: 'pine bough sweep: inward → reversed', forged: { flipPine: true }, hx: 88, hy: 138, hr: 42 },
       },
     },
     {
@@ -294,7 +294,7 @@ function buildCelestialSlots(painting, rng) {
         moretti: { type: 'missing_trim', logText: 'compass rose wind points: 8 → 4', forged: { points: 4 }, hx: 96, hy: 92, hr: 34 },
         kessler: { type: 'extra_fixture', logText: 'compass rose wind points: 8 → 12', forged: { points: 12 }, hx: 96, hy: 92, hr: 34 },
         delacroix: { type: 'pigment_shift', logText: 'compass cardinal needles: gold → turquoise', forged: { color: '#3ee0be' }, hx: 96, hy: 92, hr: 34 },
-        vance: { type: 'rotation', logText: 'compass rose heading: north → rotated 22°', forged: { angleDeg: 22 }, hx: 96, hy: 92, hr: 34 },
+        vance: { type: 'rotation', logText: 'compass: north → rotated 22°', forged: { angleDeg: 22 }, hx: 96, hy: 92, hr: 34 },
       },
     },
     {

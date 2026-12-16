@@ -219,72 +219,129 @@ export function drawProp(ctx, prop, isForgery) {
 
 function drawWaterTower(ctx, x, y, p) {
   const tankW = p.wideTank ? 86 : 72;
-  const tankH = 68;
+  const halfW = tankW * 0.5;
+  const tankH = 66;
   // Ground cast shadow on stone embankment
-  ctx.fillStyle = 'rgba(12, 9, 7, 0.42)';
-  ctx.beginPath(); ctx.ellipse(x + 4, y + 108, 44, 7, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(12, 9, 7, 0.44)';
+  ctx.beginPath(); ctx.ellipse(x + 4, y + 108, 46, 7, 0, 0, TAU); ctx.fill();
 
   // Heavy weathered timber trestle legs with warm sunset rim edge on right side
   const legs = [[x - 24, y + 32, x - 37, y + 108], [x, y + 32, x, y + 108], [x + 24, y + 32, x + 37, y + 108]];
   for (const [x1, y1, x2, y2] of legs) {
-    ctx.strokeStyle = '#291b13'; ctx.lineWidth = 6.2; seg(ctx, x1, y1, x2, y2);
-    ctx.strokeStyle = '#6c4930'; ctx.lineWidth = 1.6; seg(ctx, x1 + 2, y1, x2 + 2, y2);
+    ctx.strokeStyle = '#261912'; ctx.lineWidth = 6.2; seg(ctx, x1, y1, x2, y2);
+    ctx.strokeStyle = '#734d32'; ctx.lineWidth = 1.6; seg(ctx, x1 + 2, y1, x2 + 2, y2);
   }
-  // Cross-braced X struts + horizontal tie beam + iron gusset plates
-  ctx.strokeStyle = '#433023'; ctx.lineWidth = 2.4;
+  // Cross-braced X struts + horizontal tie beam + iron gusset bolts
+  ctx.strokeStyle = '#443022'; ctx.lineWidth = 2.4;
   seg(ctx, x - 27, y + 40, x + 33, y + 74); seg(ctx, x + 27, y + 40, x - 33, y + 74);
   seg(ctx, x - 32, y + 74, x + 36, y + 104); seg(ctx, x + 32, y + 74, x - 36, y + 104);
-  ctx.fillStyle = '#3c2a1e'; ctx.fillRect(x - 35, y + 72, 70, 4);
-  // Central vertical riser supply pipe beneath tank
+  ctx.fillStyle = '#3b291d'; ctx.fillRect(x - 35, y + 72, 70, 4.5);
+  for (const bx of [x - 29, x, x + 29]) disk(ctx, bx, y + 74, 2, '#1a1d22');
+
+  // Maintenance wooden ladder leaning against right trestle frame (breaks rigid symmetry)
+  ctx.strokeStyle = '#4f3522'; ctx.lineWidth = 2.1;
+  seg(ctx, x + 31, y + 29, x + 44, y + 107);
+  seg(ctx, x + 39, y + 29, x + 52, y + 107);
+  ctx.lineWidth = 1.4;
+  for (let r = 0; r < 8; r += 1) {
+    const t = (r + 0.6) / 8.6;
+    seg(ctx, x + 31 + t * 13, y + 29 + t * 78, x + 39 + t * 13, y + 29 + t * 78);
+  }
+
+  // Central vertical cast-iron riser pipe + flange collar beneath tank
   const pipe = ctx.createLinearGradient(x - 6, y, x + 6, y);
-  pipe.addColorStop(0, '#2a2d33'); pipe.addColorStop(0.65, '#6a727f'); pipe.addColorStop(1, '#22252b');
+  pipe.addColorStop(0, '#272a30'); pipe.addColorStop(0.65, '#6e7684'); pipe.addColorStop(1, '#1e2127');
   ctx.fillStyle = pipe; ctx.fillRect(x - 5, y + 34, 10, 72);
+  ctx.fillStyle = '#2e333c'; ctx.fillRect(x - 7, y + 60, 14, 3); ctx.fillRect(x - 7, y + 86, 14, 3);
 
-  // Corbeled catwalk balcony & railing beneath redwood vat
-  ctx.fillStyle = '#4c3424'; ctx.fillRect(x - tankW / 2 - 10, y + 28, tankW + 20, 7);
+  // Corbeled timber catwalk balcony & railing beneath redwood vat
+  ctx.fillStyle = '#4c3424'; ctx.fillRect(x - halfW - 10, y + 28, tankW + 20, 7);
+  ctx.fillStyle = '#2b1c13';
+  for (let cx = x - halfW - 6; cx <= x + halfW + 6; cx += 16) {
+    ctx.beginPath(); ctx.moveTo(cx, y + 35); ctx.lineTo(cx + 5, y + 35); ctx.lineTo(cx + 2, y + 42); ctx.closePath(); ctx.fill();
+  }
   ctx.strokeStyle = '#231710'; ctx.lineWidth = 1.2;
-  seg(ctx, x - tankW / 2 - 9, y + 18, x + tankW / 2 + 9, y + 18);
-  for (let rx = x - tankW / 2 - 8; rx <= x + tankW / 2 + 8; rx += 12) seg(ctx, rx, y + 18, rx, y + 29);
+  seg(ctx, x - halfW - 9, y + 18, x + halfW + 9, y + 18);
+  for (let rx = x - halfW - 8; rx <= x + halfW + 8; rx += 11) seg(ctx, rx, y + 18, rx, y + 29);
 
-  // Redwood cylindrical stave tank with sunlit sunset right cheek + ambient cool left shadow
-  const tankGrad = ctx.createLinearGradient(x - tankW / 2, y, x + tankW / 2, y);
-  tankGrad.addColorStop(0.0, '#3e271b');
-  tankGrad.addColorStop(0.25, '#6d442c');
-  tankGrad.addColorStop(0.62, '#9c6441');
-  tankGrad.addColorStop(0.86, '#cf8f5b');
+  // Curved cylindrical redwood stave vat (organic rounded bottom lip + sunlit warm right cheek)
+  const tankGrad = ctx.createLinearGradient(x - halfW, y, x + halfW, y);
+  tankGrad.addColorStop(0.0, '#3a2419');
+  tankGrad.addColorStop(0.24, '#6d442b');
+  tankGrad.addColorStop(0.60, '#9d6440');
+  tankGrad.addColorStop(0.86, '#d4945e');
   tankGrad.addColorStop(1.0, '#6a4028');
   ctx.fillStyle = tankGrad;
-  ctx.fillRect(x - tankW / 2, y - 34, tankW, tankH);
+  ctx.beginPath();
+  ctx.moveTo(x - halfW, y - 34);
+  ctx.lineTo(x + halfW, y - 34);
+  ctx.lineTo(x + halfW, y + 29);
+  ctx.quadraticCurveTo(x, y + 37, x - halfW, y + 29);
+  ctx.closePath();
+  ctx.fill();
 
-  // Weathered timber stave lines + subtle moisture stain beneath eaves
-  ctx.strokeStyle = 'rgba(26, 15, 9, 0.45)'; ctx.lineWidth = 1;
-  for (let sx = x - tankW / 2 + 6; sx <= x + tankW / 2 - 6; sx += 6) seg(ctx, sx, y - 34, sx, y + 32);
-  ctx.fillStyle = 'rgba(18, 12, 8, 0.28)'; ctx.fillRect(x - tankW / 2, y - 34, tankW, 8);
+  // Individual varied-tone weathered redwood staves & moisture drips under eaves
+  for (let i = 0; i < Math.floor(tankW / 6); i += 1) {
+    const sx = x - halfW + i * 6;
+    if (i % 3 === 0) {
+      ctx.fillStyle = 'rgba(34, 18, 10, 0.14)';
+      ctx.fillRect(sx, y - 34, 5.5, tankH - 2);
+    } else if (i % 4 === 1) {
+      ctx.fillStyle = 'rgba(246, 188, 124, 0.08)';
+      ctx.fillRect(sx, y - 34, 5.5, tankH - 2);
+    }
+    ctx.strokeStyle = 'rgba(24, 14, 8, 0.44)'; ctx.lineWidth = 0.95;
+    seg(ctx, sx, y - 34, sx, y + 30 + Math.sin((i / (tankW / 6)) * Math.PI) * 3.5);
+  }
+  ctx.fillStyle = 'rgba(16, 10, 7, 0.30)'; ctx.fillRect(x - halfW, y - 34, tankW, 8);
 
-  // Iron tension hoops with cast shadow & sunlit metallic glint (KEY DIFFERENCE TARGET: 3 → 2)
+  // Weathered timber water-level gauge board on left tank edge
+  ctx.fillStyle = '#ddd0b2'; ctx.fillRect(x - halfW + 5, y - 22, 4.5, 42);
+  ctx.fillStyle = '#241c18';
+  for (let gy = y - 18; gy <= y + 16; gy += 6) ctx.fillRect(x - halfW + 5.5, gy, 3.2, 1.3);
+
+  // Curved cylindrical iron tension hoops with lug bolts & metallic glint (KEY DIFFERENCE TARGET: 3 → 2)
   const hoops = p.hoops ?? 3;
-  const hoopYs = hoops === 2 ? [y - 20, y + 18] : hoops === 4 ? [y - 24, y - 8, y + 8, y + 23] : [y - 22, y - 1, y + 20];
+  const hoopYs = hoops === 2 ? [y - 20, y + 17] : hoops === 4 ? [y - 24, y - 9, y + 7, y + 22] : [y - 22, y - 2, y + 19];
   for (const hy of hoopYs) {
-    ctx.fillStyle = 'rgba(12, 8, 6, 0.45)'; ctx.fillRect(x - tankW / 2, hy + 4.5, tankW, 2);
-    ctx.fillStyle = '#1b1f26'; ctx.fillRect(x - tankW / 2 - 2, hy, tankW + 4, 4.8);
-    ctx.fillStyle = '#c2ccd6'; ctx.fillRect(x - tankW / 2, hy + 0.9, tankW, 1.3);
+    const curve = 4.6;
+    // Drop shadow under curved hoop
+    ctx.strokeStyle = 'rgba(12, 8, 6, 0.48)'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(x - halfW - 1, hy + 4); ctx.quadraticCurveTo(x, hy + 4 + curve, x + halfW + 1, hy + 4); ctx.stroke();
+    // Main forged dark iron band curving around cylindrical barrel
+    ctx.strokeStyle = '#1b1f26'; ctx.lineWidth = 5.0;
+    ctx.beginPath(); ctx.moveTo(x - halfW - 1.5, hy + 1); ctx.quadraticCurveTo(x, hy + 1 + curve, x + halfW + 1.5, hy + 1); ctx.stroke();
+    // Specular metallic highlight arc
+    ctx.strokeStyle = '#cad4de'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(x - halfW + 2, hy - 0.3); ctx.quadraticCurveTo(x + 4, hy - 0.3 + curve, x + halfW - 2, hy - 0.3); ctx.stroke();
+    // Side turnbuckle lug rivet
+    ctx.fillStyle = '#3c434f'; ctx.fillRect(x + halfW - 5, hy - 1.5, 5, 5);
   }
 
-  // Conical slate shingle roof with layered shingle ribs & glowing golden sunset rim
+  // Conical weathered slate-shingle roof with gently flared eaves & warm sunset rim
   const roofGrad = ctx.createLinearGradient(x - 42, y - 66, x + 44, y - 34);
   if (p.roofColor === 'crimson') {
-    roofGrad.addColorStop(0, '#5e1a1d'); roofGrad.addColorStop(0.65, '#ab3632'); roofGrad.addColorStop(1, '#f0a06c');
+    roofGrad.addColorStop(0, '#5a181c'); roofGrad.addColorStop(0.62, '#ae3732'); roofGrad.addColorStop(1, '#f2a46f');
   } else {
-    roofGrad.addColorStop(0, '#202938'); roofGrad.addColorStop(0.62, '#45546b'); roofGrad.addColorStop(0.92, '#b07b58'); roofGrad.addColorStop(1, '#f2b874');
+    roofGrad.addColorStop(0, '#1e2736'); roofGrad.addColorStop(0.58, '#46566e'); roofGrad.addColorStop(0.90, '#b57e58'); roofGrad.addColorStop(1, '#f4bc78');
   }
   ctx.fillStyle = roofGrad;
-  ctx.beginPath(); ctx.moveTo(x - tankW / 2 - 10, y - 33); ctx.lineTo(x, y - 67); ctx.lineTo(x + tankW / 2 + 10, y - 33); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(255, 220, 152, 0.35)'; ctx.lineWidth = 1.3; seg(ctx, x, y - 67, x + tankW / 2 + 9, y - 33);
+  ctx.beginPath();
+  ctx.moveTo(x - halfW - 11, y - 32);
+  ctx.quadraticCurveTo(x - halfW * 0.45, y - 44, x, y - 68);
+  ctx.quadraticCurveTo(x + halfW * 0.45, y - 44, x + halfW + 11, y - 32);
+  ctx.quadraticCurveTo(x, y - 27, x - halfW - 11, y - 32);
+  ctx.closePath();
+  ctx.fill();
+  // Shingle arc courses + sunlit golden edge
   ctx.strokeStyle = 'rgba(18, 22, 30, 0.42)'; ctx.lineWidth = 1;
-  for (let row = 1; row <= 3; row += 1) {
-    const ry = y - 67 + row * 8.5; const hw = (row / 4) * (tankW / 2 + 8);
-    seg(ctx, x - hw, ry, x + hw, ry);
+  for (let row = 1; row <= 4; row += 1) {
+    const ry = y - 67 + row * 8.2;
+    const hw = (row / 4.4) * (halfW + 9);
+    ctx.beginPath(); ctx.moveTo(x - hw, ry); ctx.quadraticCurveTo(x, ry + 2.8, x + hw, ry); ctx.stroke();
   }
+  ctx.strokeStyle = 'rgba(255, 224, 158, 0.42)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(x, y - 68); ctx.quadraticCurveTo(x + halfW * 0.45, y - 44, x + halfW + 10, y - 32); ctx.stroke();
 }
 
 function drawWeathervane(ctx, x, y, p) {
@@ -300,33 +357,55 @@ function drawWeathervane(ctx, x, y, p) {
 
 function drawLighthouse(ctx, x, y, p) {
   const topY = y - 82; const botY = y + 92;
-  // Tapered masonry cylinder with strong warm left sunset cheek & cool twilight right shadow
+  // Tapered whitewashed stone lighthouse tower with strong warm sunset left rim & cool twilight right shadow
   const grad = ctx.createLinearGradient(x - 24, y, x + 24, y);
-  grad.addColorStop(0.0, '#f5d8b0');
-  grad.addColorStop(0.32, '#f4ebda');
-  grad.addColorStop(0.72, '#bfb3a1');
-  grad.addColorStop(1.0, '#6e665c');
+  grad.addColorStop(0.0, '#f8d8a8');
+  grad.addColorStop(0.28, '#f5ecd9');
+  grad.addColorStop(0.68, '#bfb3a0');
+  grad.addColorStop(1.0, '#625c58');
   ctx.fillStyle = grad;
-  ctx.beginPath(); ctx.moveTo(x - 14, topY + 26); ctx.lineTo(x + 14, topY + 26); ctx.lineTo(x + 25, botY); ctx.lineTo(x - 25, botY); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 14, topY + 26); ctx.lineTo(x + 14, topY + 26);
+  ctx.quadraticCurveTo(x + 18, y + 12, x + 26, botY);
+  ctx.quadraticCurveTo(x, botY + 3, x - 26, botY);
+  ctx.quadraticCurveTo(x - 18, y + 12, x - 14, topY + 26);
+  ctx.closePath();
+  ctx.fill();
 
-  // Subtle curved masonry course lines & crimson painted daymark bands (3 → 2)
+  // Curved cylindrical crimson daymark bands following tower perspective (KEY DIFFERENCE TARGET: 3 → 2)
   const bandCount = p.bands ?? 3;
   const bandYs = bandCount === 2 ? [topY + 46, topY + 122] : [topY + 42, topY + 86, topY + 130];
   for (const by of bandYs) {
-    const hw = 14 + ((by - topY) / (botY - topY)) * 11;
-    const bg = ctx.createLinearGradient(x - hw, by, x + hw, by);
-    bg.addColorStop(0, '#d94d3f'); bg.addColorStop(0.55, '#b8322a'); bg.addColorStop(1, '#6e1e19');
-    ctx.fillStyle = bg; ctx.fillRect(x - hw, by, hw * 2, 16);
+    const t0 = (by - topY) / (botY - topY);
+    const t1 = (by + 16 - topY) / (botY - topY);
+    const hw0 = 13.5 + t0 * 12;
+    const hw1 = 13.5 + t1 * 12;
+    const dip = 2.6 + t0 * 1.4;
+    const bg = ctx.createLinearGradient(x - hw1, by, x + hw1, by);
+    bg.addColorStop(0, '#e35a44'); bg.addColorStop(0.45, '#bd342b'); bg.addColorStop(1, '#681c18');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.moveTo(x - hw0, by);
+    ctx.quadraticCurveTo(x, by + dip, x + hw0, by);
+    ctx.lineTo(x + hw1, by + 16);
+    ctx.quadraticCurveTo(x, by + 16 + dip, x - hw1, by + 16);
+    ctx.closePath();
+    ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(30, 25, 22, 0.22)'; ctx.lineWidth = 0.8;
+  // Curved weathered stone course mortar lines & subtle salt weathering
+  ctx.strokeStyle = 'rgba(30, 25, 22, 0.20)'; ctx.lineWidth = 0.8;
   for (let my = topY + 34; my < botY - 4; my += 14) {
-    const hw = 14 + ((my - topY) / (botY - topY)) * 11;
-    seg(ctx, x - hw, my, x + hw, my);
+    const hw = 13.5 + ((my - topY) / (botY - topY)) * 12;
+    ctx.beginPath(); ctx.moveTo(x - hw, my); ctx.quadraticCurveTo(x, my + 2.4, x + hw, my); ctx.stroke();
   }
 
-  // Corbeled iron gallery deck + delicate balustrade railing
-  ctx.fillStyle = '#202630'; ctx.fillRect(x - 20, topY + 21, 40, 6);
-  ctx.strokeStyle = '#3f4a5c'; ctx.lineWidth = 1.2;
+  // Corbeled cast-iron gallery deck + stone brackets + delicate balustrade railing
+  ctx.fillStyle = '#2d333f';
+  for (let bx = x - 16; bx <= x + 16; bx += 8) {
+    ctx.beginPath(); ctx.moveTo(bx - 1.5, topY + 26); ctx.lineTo(bx + 1.5, topY + 26); ctx.lineTo(bx, topY + 33); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#1e242e'; ctx.fillRect(x - 20, topY + 21, 40, 5.5);
+  ctx.strokeStyle = '#475366'; ctx.lineWidth = 1.2;
   seg(ctx, x - 20, topY + 14, x + 20, topY + 14);
   for (let rx = x - 18; rx <= x + 18; rx += 6) seg(ctx, rx, topY + 14, rx, topY + 21);
 
@@ -334,90 +413,129 @@ function drawLighthouse(ctx, x, y, p) {
   const glowColor = p.beaconColor || '#ffe48a';
   const beamDir = p.beamEast ? 1 : -1;
   const sweep = ctx.createLinearGradient(x + beamDir * 8, topY + 11, x + beamDir * 170, topY - 28);
-  sweep.addColorStop(0, p.beaconColor === '#b366ff' ? 'rgba(179,102,255,0.48)' : 'rgba(255,232,148,0.34)');
-  sweep.addColorStop(0.55, p.beaconColor === '#b366ff' ? 'rgba(179,102,255,0.16)' : 'rgba(255,216,120,0.12)');
+  sweep.addColorStop(0, p.beaconColor === '#b366ff' ? 'rgba(179,102,255,0.48)' : 'rgba(255,232,148,0.36)');
+  sweep.addColorStop(0.55, p.beaconColor === '#b366ff' ? 'rgba(179,102,255,0.16)' : 'rgba(255,216,120,0.13)');
   sweep.addColorStop(1, 'rgba(255,232,148,0)');
   ctx.fillStyle = sweep;
   ctx.beginPath(); ctx.moveTo(x + beamDir * 8, topY + 6); ctx.lineTo(x + beamDir * 170, topY - 36);
   ctx.lineTo(x + beamDir * 170, topY + 28); ctx.lineTo(x + beamDir * 8, topY + 18); ctx.closePath(); ctx.fill();
 
-  // Warm lantern room halo + Fresnel glass panes + copper cupola
-  const beam = ctx.createRadialGradient(x, topY + 11, 2, x, topY + 11, 66);
-  beam.addColorStop(0, glowColor); beam.addColorStop(0.35, p.beaconColor === '#b366ff' ? 'rgba(179,102,255,0.45)' : 'rgba(255,222,126,0.36)'); beam.addColorStop(1, 'rgba(255,222,126,0)');
-  disk(ctx, x, topY + 11, 66, beam);
+  // Warm lantern room halo + Fresnel glass panes + verdigris copper cupola
+  const beam = ctx.createRadialGradient(x, topY + 11, 2, x, topY + 11, 68);
+  beam.addColorStop(0, glowColor); beam.addColorStop(0.35, p.beaconColor === '#b366ff' ? 'rgba(179,102,255,0.45)' : 'rgba(255,222,126,0.38)'); beam.addColorStop(1, 'rgba(255,222,126,0)');
+  disk(ctx, x, topY + 11, 68, beam);
 
   ctx.fillStyle = glowColor; ctx.fillRect(x - 10, topY + 3, 20, 18);
   ctx.strokeStyle = '#1b2029'; ctx.lineWidth = 1.3; ctx.strokeRect(x - 10, topY + 3, 20, 18);
-  seg(ctx, x - 3, topY + 3, x - 3, topY + 21); seg(ctx, x + 3, topY + 3, x + 3, topY + 21);
+  seg(ctx, x - 3.5, topY + 3, x - 3.5, topY + 21); seg(ctx, x + 3.5, topY + 3, x + 3.5, topY + 21);
+  seg(ctx, x - 10, topY + 12, x + 10, topY + 12);
 
-  ctx.fillStyle = '#a83028'; ctx.beginPath(); ctx.arc(x, topY + 3, 12, Math.PI, 0); ctx.fill();
+  const domeG = ctx.createLinearGradient(x - 12, topY, x + 12, topY);
+  domeG.addColorStop(0, '#c44637'); domeG.addColorStop(0.55, '#9d2d25'); domeG.addColorStop(1, '#4f1814');
+  ctx.fillStyle = domeG; ctx.beginPath(); ctx.arc(x, topY + 3, 12.2, Math.PI, 0); ctx.fill();
   ctx.strokeStyle = '#f2cc72'; ctx.lineWidth = 1.6; seg(ctx, x, topY - 9, x, topY - 23);
   if (p.hasFlag) {
     ctx.fillStyle = '#f5d888'; ctx.beginPath(); ctx.moveTo(x, topY - 22); ctx.lineTo(x - 18, topY - 17); ctx.lineTo(x, topY - 12); ctx.closePath(); ctx.fill();
   }
-  // Recessed stone tower windows with sunlit sill
+  // Recessed deep stone tower windows with sunlit limestone sill
   for (const wy of [topY + 66, topY + 108]) {
-    ctx.fillStyle = '#1e2430'; ctx.fillRect(x - 3.5, wy, 7, 11);
-    ctx.fillStyle = '#e8d7bc'; ctx.fillRect(x - 4.5, wy + 11, 9, 2);
+    ctx.fillStyle = '#1c222e'; ctx.fillRect(x - 3.5, wy, 7, 11);
+    ctx.fillStyle = '#eedcc0'; ctx.fillRect(x - 4.5, wy + 11, 9, 2);
   }
 }
 
 function drawWarehouse(ctx, x, y, p) {
   const bw = 118; const bh = 68;
-  // Brick chimney & soft twilight chimney smoke wisp on left roof ridge
-  ctx.fillStyle = '#5c2e22'; ctx.fillRect(x - bw / 2 + 12, y - 42, 12, 24);
+  // Weathered brick chimney & soft drifting watercolor twilight smoke plume (not geometric balls)
+  ctx.fillStyle = '#5e2f23'; ctx.fillRect(x - bw / 2 + 12, y - 42, 12, 24);
   ctx.fillStyle = '#3b1e16'; ctx.fillRect(x - bw / 2 + 10, y - 44, 16, 4);
-  for (let i = 0; i < 5; i += 1) {
-    disk(ctx, x - bw / 2 + 20 + i * 7, y - 48 - i * 6, 4 + i * 1.8, `rgba(220, 208, 198, ${(0.22 - i * 0.036).toFixed(3)})`);
+  const wisps = [[18, -47, 7, 3.5, 0.22], [27, -53, 12, 5, 0.16], [40, -59, 17, 6, 0.11], [56, -63, 22, 6.5, 0.06]];
+  for (const [wx, wy, rx, ry, a] of wisps) {
+    const sg = ctx.createRadialGradient(x - bw / 2 + wx, y + wy, 1, x - bw / 2 + wx, y + wy, rx);
+    sg.addColorStop(0, `rgba(232, 214, 198, ${a})`);
+    sg.addColorStop(1, 'rgba(232, 214, 198, 0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.ellipse(x - bw / 2 + wx, y + wy, rx, ry, -0.2, 0, TAU); ctx.fill();
   }
 
-  // Weathered multi-tone brick masonry facade
+  // Weathered multi-tone brick masonry facade with sunset warm west face
   const brick = ctx.createLinearGradient(x - bw / 2, y, x + bw / 2, y);
   if (p.brickColor === 'ochre') {
-    brick.addColorStop(0, '#a6803e'); brick.addColorStop(0.55, '#c49648'); brick.addColorStop(1, '#6e5224');
+    brick.addColorStop(0, '#b28741'); brick.addColorStop(0.55, '#c8994a'); brick.addColorStop(1, '#6c5023');
   } else {
-    brick.addColorStop(0, '#854231'); brick.addColorStop(0.55, '#733829'); brick.addColorStop(1, '#472219');
+    brick.addColorStop(0, '#8f4734'); brick.addColorStop(0.55, '#76392a'); brick.addColorStop(1, '#442018');
   }
   ctx.fillStyle = brick; ctx.fillRect(x - bw / 2, y, bw, bh);
-  // Subtle brick courses & stone corner quoins
-  ctx.fillStyle = 'rgba(255, 212, 174, 0.08)';
-  for (let ry = y + 5; ry < y + bh - 4; ry += 7) {
-    for (let rx = x - bw / 2 + 6 + ((ry % 2) * 8); rx < x + bw / 2 - 12; rx += 16) ctx.fillRect(rx, ry, 9, 3);
+  // Hand-laid varied brick texture courses & subtle damp moss near plinth
+  for (let ry = y + 5; ry < y + bh - 4; ry += 6) {
+    for (let rx = x - bw / 2 + 6 + ((ry % 2) * 7); rx < x + bw / 2 - 12; rx += 14) {
+      ctx.fillStyle = ((rx + ry) % 3 === 0) ? 'rgba(255, 212, 172, 0.11)' : 'rgba(28, 12, 8, 0.14)';
+      ctx.fillRect(rx, ry, 8.5, 3);
+    }
   }
-  ctx.fillStyle = '#9c866d';
+  ctx.fillStyle = 'rgba(22, 38, 28, 0.34)';
+  ctx.fillRect(x - bw / 2, y + bh - 7, bw, 7);
+  // Dressed limestone corner quoins
+  ctx.fillStyle = '#a38b71';
   for (let qy = y + 4; qy < y + bh - 4; qy += 12) {
-    ctx.fillRect(x - bw / 2, qy, 5, 6); ctx.fillRect(x + bw / 2 - 5, qy, 5, 6);
+    ctx.fillRect(x - bw / 2, qy, 5.5, 6); ctx.fillRect(x + bw / 2 - 5.5, qy, 5.5, 6);
+  }
+  // Climbing ivy dark foliage silhouette along left warehouse corner
+  ctx.fillStyle = 'rgba(24, 44, 28, 0.65)';
+  for (const [ix, iy, ir] of [[-54, 18, 5], [-51, 27, 4], [-55, 36, 5.5], [-49, 44, 4], [-53, 54, 5]]) {
+    disk(ctx, x + ix, y + iy, ir, 'rgba(24, 46, 30, 0.65)');
   }
 
-  // Pitched slate-shingle roof with cast eave shadow
-  const roofH = p.steepRoof ? 40 : 26;
-  const rg = ctx.createLinearGradient(x, y - roofH, x, y);
-  rg.addColorStop(0, '#3e4c63'); rg.addColorStop(1, '#202836');
+  // Pitched slate-shingle roof with terracotta ridge cap, textured slate rows & timber eave brackets
+  const roofH = p.steepRoof ? 35 : 23;
+  const rg = ctx.createLinearGradient(x - bw / 2, y - roofH, x + bw / 2, y);
+  rg.addColorStop(0, '#4a5a73'); rg.addColorStop(0.55, '#344156'); rg.addColorStop(1, '#1e2533');
   ctx.fillStyle = rg;
-  ctx.beginPath(); ctx.moveTo(x - bw / 2 - 7, y); ctx.lineTo(x - bw / 2 + 12, y - roofH);
-  ctx.lineTo(x + bw / 2 - 12, y - roofH); ctx.lineTo(x + bw / 2 + 7, y); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(12, 8, 6, 0.42)'; ctx.fillRect(x - bw / 2, y, bw, 5);
+  ctx.beginPath(); ctx.moveTo(x - bw / 2 - 8, y + 1); ctx.lineTo(x - bw / 2 + 12, y - roofH);
+  ctx.lineTo(x + bw / 2 - 12, y - roofH); ctx.lineTo(x + bw / 2 + 8, y + 1); ctx.closePath(); ctx.fill();
+  // Scalloped slate-tile course strokes across roof plane
+  ctx.strokeStyle = 'rgba(16, 20, 28, 0.36)'; ctx.lineWidth = 0.9;
+  for (let r = 1; r <= 3; r += 1) {
+    const ry = y - (r / 4) * roofH;
+    const inset = (r / 4) * 18;
+    seg(ctx, x - bw / 2 - 6 + inset, ry, x + bw / 2 + 6 - inset, ry);
+  }
+  // Terracotta ridge crest + warm sunset roof glint
+  ctx.strokeStyle = '#9a684e'; ctx.lineWidth = 2.2;
+  seg(ctx, x - bw / 2 + 12, y - roofH, x + bw / 2 - 12, y - roofH);
+  // Cast eave shadow & wooden corbel brackets
+  ctx.fillStyle = 'rgba(12, 8, 6, 0.45)'; ctx.fillRect(x - bw / 2, y + 1, bw, 5);
+  ctx.fillStyle = '#332218';
+  for (let bx = x - bw / 2 + 8; bx <= x + bw / 2 - 8; bx += 16) ctx.fillRect(bx, y + 1, 3, 5);
 
-  // Glowing timber-framed dormer windows (2 → 3 Kessler / 2 → 1 Moretti)
+  // Glowing timber-framed gabled dormer windows (KEY DIFFERENCE TARGET: 2 → 3 Kessler / 2 → 1 Moretti)
   const dormers = p.dormers ?? 2;
   const positions = dormers === 3 ? [x - 34, x, x + 34] : dormers === 1 ? [x - 24] : [x - 24, x + 24];
   for (const dx of positions) {
-    ctx.fillStyle = '#3d2f27'; ctx.fillRect(dx - 9, y - 20, 18, 16);
-    ctx.fillStyle = '#ffd074'; ctx.fillRect(dx - 6, y - 17, 12, 11);
-    ctx.strokeStyle = '#241c18'; ctx.lineWidth = 1.2; seg(ctx, dx, y - 17, dx, y - 6); seg(ctx, dx - 6, y - 11.5, dx + 6, y - 11.5);
+    ctx.fillStyle = '#252d3c';
+    ctx.beginPath(); ctx.moveTo(dx - 11, y - 19); ctx.lineTo(dx, y - 26); ctx.lineTo(dx + 11, y - 19); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3d2f27'; ctx.fillRect(dx - 9, y - 19, 18, 15);
+    ctx.fillStyle = '#ffd278'; ctx.fillRect(dx - 6, y - 16, 12, 10.5);
+    ctx.strokeStyle = '#241c18'; ctx.lineWidth = 1.2; seg(ctx, dx, y - 16, dx, y - 5.5); seg(ctx, dx - 6, y - 10.8, dx + 6, y - 10.8);
+    ctx.fillStyle = '#b49472'; ctx.fillRect(dx - 9, y - 4.5, 18, 2);
   }
 
-  // Three brick loading arches with warm interior lamp glow & limestone keystone voussoirs
+  // Three brick loading arches with warm lantern depth, stacked cargo shadows & limestone voussoirs
   for (let i = -1; i <= 1; i += 1) {
     const ax = x + i * 34;
     const archGlow = ctx.createRadialGradient(ax, y + 48, 2, ax, y + 48, 22);
-    archGlow.addColorStop(0, i === 0 ? '#5c3c24' : '#3d2719');
-    archGlow.addColorStop(1, '#1a110d');
+    archGlow.addColorStop(0, i === 0 ? '#784e2c' : '#4a2f1e');
+    archGlow.addColorStop(0.65, '#261710');
+    archGlow.addColorStop(1, '#150d0a');
     ctx.fillStyle = archGlow;
     ctx.beginPath(); ctx.arc(ax, y + 36, 11.5, Math.PI, 0); ctx.lineTo(ax + 11.5, y + bh); ctx.lineTo(ax - 11.5, y + bh); ctx.closePath(); ctx.fill();
+    // Subtle cargo crate silhouettes inside arched doorway
+    ctx.fillStyle = 'rgba(22, 13, 9, 0.72)';
+    ctx.fillRect(ax - 8, y + 54, 7, 13);
+    if (i !== 1) ctx.fillRect(ax + 1, y + 57, 7, 10);
     ctx.strokeStyle = '#c89d73'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(ax, y + 36, 12.2, Math.PI, 0); ctx.stroke();
-    // Keystone at crown of each arch
-    ctx.fillStyle = '#d6b489'; ctx.fillRect(ax - 2.5, y + 21, 5, 5);
+    // Limestone keystone & radial brick arch joints
+    ctx.fillStyle = '#dec096'; ctx.fillRect(ax - 2.5, y + 21, 5, 5.5);
   }
 }
 
@@ -425,11 +543,20 @@ function drawClockDial(ctx, x, y, p) {
   const r = p.radius || 22;
   if (p.withTurret) {
     const tg = ctx.createLinearGradient(x - 26, y, x + 26, y);
-    tg.addColorStop(0, '#854a36'); tg.addColorStop(0.65, '#683829'); tg.addColorStop(1, '#442319');
+    tg.addColorStop(0, '#8d4f3a'); tg.addColorStop(0.6, '#6a3929'); tg.addColorStop(1, '#412117');
     ctx.fillStyle = tg; ctx.fillRect(x - 26, y - 26, 52, 86);
-    ctx.fillStyle = '#c89d73'; ctx.fillRect(x - 28, y - 28, 56, 4);
-    ctx.fillStyle = '#2b3648'; ctx.beginPath(); ctx.moveTo(x - 31, y - 28); ctx.lineTo(x, y - 59); ctx.lineTo(x + 31, y - 28); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#e5be67'; ctx.lineWidth = 1.4; seg(ctx, x, y - 59, x, y - 68);
+    // Brick horizontal courses on clock turret
+    ctx.fillStyle = 'rgba(255, 212, 174, 0.08)';
+    for (let cy = y - 20; cy < y + 48; cy += 8) ctx.fillRect(x - 22, cy, 44, 2);
+    ctx.fillStyle = '#cfab7e'; ctx.fillRect(x - 29, y - 29, 58, 4.5);
+    const spireG = ctx.createLinearGradient(x - 31, y - 59, x + 31, y - 28);
+    spireG.addColorStop(0, '#41516b'); spireG.addColorStop(0.65, '#273245'); spireG.addColorStop(1, '#19212e');
+    ctx.fillStyle = spireG;
+    ctx.beginPath(); ctx.moveTo(x - 31, y - 28); ctx.quadraticCurveTo(x - 10, y - 42, x, y - 61);
+    ctx.quadraticCurveTo(x + 10, y - 42, x + 31, y - 28); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 214, 146, 0.35)'; ctx.lineWidth = 1.1; seg(ctx, x - 31, y - 28, x, y - 61);
+    ctx.strokeStyle = '#e5be67'; ctx.lineWidth = 1.6; seg(ctx, x, y - 60, x, y - 71);
+    disk(ctx, x, y - 64, 2.2, '#f2d07a');
   }
   const bezel = p.bezelColor || p.color || '#d4a64e';
   const dial = p.dialColor || (p.color === '#3b6cb5' ? '#bfe6f0' : '#f7efd8');
@@ -481,37 +608,49 @@ function drawPierCrane(ctx, x, y, p) {
 function drawSchooner(ctx, x, y, p) {
   ctx.save();
   if (p.flipHull) { ctx.translate(x, y); ctx.scale(-1, 1); ctx.translate(-x, -y); }
-  // Water reflection of hull & sails beneath waterline
-  ctx.fillStyle = 'rgba(24, 28, 38, 0.36)'; ctx.fillRect(x - 38, y + 49, 80, 14);
-  ctx.fillStyle = 'rgba(240, 222, 190, 0.15)'; ctx.fillRect(x - 16, y + 54, 34, 26);
+  // Rippled water reflection of hull & billowing sails beneath waterline
+  for (let i = 0; i < 6; i += 1) {
+    const ry = y + 50 + i * 4.5;
+    const dx = Math.sin(i * 1.9) * 4;
+    ctx.fillStyle = i < 3 ? 'rgba(20, 24, 34, 0.34)' : 'rgba(244, 224, 186, 0.14)';
+    ctx.beginPath(); ctx.ellipse(x + dx, ry, 42 - i * 4, 1.8, 0, 0, TAU); ctx.fill();
+  }
+  // Gentle waterline foam streak
+  ctx.strokeStyle = 'rgba(232, 236, 240, 0.42)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(x - 42, y + 48); ctx.quadraticCurveTo(x, y + 50, x + 44, y + 48); ctx.stroke();
 
   // Curved timber schooner hull + bowsprit + deck cabin
   const hullG = ctx.createLinearGradient(x, y + 30, x, y + 49);
-  hullG.addColorStop(0, '#3d2c20'); hullG.addColorStop(0.6, '#241a13'); hullG.addColorStop(1, '#120d0a');
+  hullG.addColorStop(0, '#443022'); hullG.addColorStop(0.58, '#261b13'); hullG.addColorStop(1, '#120d0a');
   ctx.fillStyle = hullG;
   ctx.beginPath(); ctx.moveTo(x - 50, y + 31); ctx.quadraticCurveTo(x, y + 35, x + 54, y + 30);
   ctx.lineTo(x + 41, y + 48); ctx.lineTo(x - 38, y + 48); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#d49d52'; ctx.lineWidth = 1.6; seg(ctx, x - 46, y + 36, x + 50, y + 35);
-  // Bowsprit & deckhouse with warm cabin window
-  ctx.strokeStyle = '#4f3726'; ctx.lineWidth = 2.6; seg(ctx, x - 46, y + 32, x - 68, y + 22);
-  ctx.fillStyle = '#523825'; ctx.fillRect(x + 4, y + 24, 22, 9);
+  ctx.strokeStyle = '#dca456'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(x - 46, y + 36); ctx.quadraticCurveTo(x, y + 38.5, x + 50, y + 35); ctx.stroke();
+  // Bowsprit & deckhouse with warm cabin windows
+  ctx.strokeStyle = '#523a27'; ctx.lineWidth = 2.6; seg(ctx, x - 46, y + 32, x - 68, y + 22);
+  ctx.fillStyle = '#543926'; ctx.fillRect(x + 4, y + 24, 22, 9);
   ctx.fillStyle = '#ffd170'; ctx.fillRect(x + 9, y + 26, 5, 4); ctx.fillRect(x + 17, y + 26, 5, 4);
 
-  // Tapered masts & booms
+  // Tapered masts, gaff spar & boom
   ctx.strokeStyle = '#3b281b'; ctx.lineWidth = 3; seg(ctx, x - 10, y + 32, x - 10, y - 56); seg(ctx, x + 18, y + 32, x + 18, y - 42);
   ctx.lineWidth = 2; seg(ctx, x - 10, y + 24, x + 14, y + 24);
 
-  // Billowing main sail with warm sunset shadow gradient & canvas panel seams
-  const sailBase = p.sailColor || '#f2e6cc';
-  const sg = ctx.createLinearGradient(x - 8, y - 44, x + 16, y + 24);
-  sg.addColorStop(0, sailBase); sg.addColorStop(0.7, sailBase); sg.addColorStop(1, '#c9b595');
+  // Billowing main sail with warm sunset rim gradient & curved canvas seams
+  const sailBase = p.sailColor || '#f4e8ce';
+  const sg = ctx.createLinearGradient(x - 8, y - 44, x + 18, y + 24);
+  sg.addColorStop(0, sailBase); sg.addColorStop(0.68, sailBase); sg.addColorStop(1, '#c8b290');
   ctx.fillStyle = sg;
-  ctx.beginPath(); ctx.moveTo(x - 8, y - 48); ctx.quadraticCurveTo(x + 18, y - 16, x + 11, y + 24); ctx.lineTo(x - 8, y + 24); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(72, 52, 34, 0.25)'; ctx.lineWidth = 0.9;
-  for (const sy of [y - 24, y - 8, y + 8]) seg(ctx, x - 8, sy, x + 10, sy);
+  ctx.beginPath(); ctx.moveTo(x - 8, y - 48); ctx.quadraticCurveTo(x + 21, y - 16, x + 12, y + 24); ctx.lineTo(x - 8, y + 24); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(72, 52, 34, 0.24)'; ctx.lineWidth = 0.9;
+  for (const sy of [y - 24, y - 8, y + 8]) {
+    ctx.beginPath(); ctx.moveTo(x - 8, sy); ctx.quadraticCurveTo(x + 3, sy - 2, x + 12, sy); ctx.stroke();
+  }
 
-  // Fore jib sail
-  ctx.fillStyle = '#e5d4b3';
+  // Fore jib sail catching dusk warmth
+  const jg = ctx.createLinearGradient(x - 46, y + 20, x - 12, y - 44);
+  jg.addColorStop(0, '#d8c29f'); jg.addColorStop(0.7, '#efe0c2'); jg.addColorStop(1, '#fff1d4');
+  ctx.fillStyle = jg;
   ctx.beginPath(); ctx.moveTo(x - 12, y - 44); ctx.quadraticCurveTo(x - 24, y - 10, x - 46, y + 24); ctx.lineTo(x - 12, y + 22); ctx.closePath(); ctx.fill();
 
   // Standing rigging & ratlines
@@ -520,7 +659,7 @@ function drawSchooner(ctx, x, y, p) {
   const holes = p.portholes === 6 ? [-30, -18, -6, 6, 18, 30] : [-24, -4, 16, 32];
   for (const px of holes) disk(ctx, x + px, y + 41, 2.2, '#f5d078');
   if (p.hasPennant !== false) {
-    ctx.fillStyle = '#c94338'; ctx.beginPath(); ctx.moveTo(x - 10, y - 56); ctx.lineTo(x + 8, y - 52); ctx.lineTo(x - 10, y - 48); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#cf4338'; ctx.beginPath(); ctx.moveTo(x - 10, y - 56); ctx.quadraticCurveTo(x - 1, y - 55, x + 9, y - 52); ctx.lineTo(x - 10, y - 48); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
 }
@@ -551,13 +690,22 @@ function drawHarborBuoy(ctx, x, y, p) {
   const col = p.buoyColor || '#c83f35';
   if (p.hasReflection !== false) {
     for (let i = 0; i < 6; i += 1) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(214,76,62,0.45)' : 'rgba(244,218,162,0.4)';
-      ctx.fillRect(x - 10 + i + Math.sin(i * 1.6) * 2, y + 14 + i * 5, 20 - i * 2, 3);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(214,76,62,0.48)' : 'rgba(244,218,162,0.44)';
+      ctx.beginPath();
+      ctx.ellipse(x + Math.sin(i * 1.6) * 2.5, y + 15 + i * 5, 11 - i * 0.9, 1.8, 0, 0, TAU);
+      ctx.fill();
     }
   }
   ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
-  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 4, 15, 9, 0, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#f2e4c8'; ctx.fillRect(-7, -14, 14, 18);
+  // Concentric harbor water ripple rings around floating buoy base
+  ctx.strokeStyle = 'rgba(232, 238, 244, 0.34)'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.ellipse(0, 8, 19, 4.5, 0, 0, TAU); ctx.stroke();
+  const baseG = ctx.createLinearGradient(-15, 4, 15, 4);
+  baseG.addColorStop(0, col); baseG.addColorStop(0.55, col); baseG.addColorStop(1, '#4c1816');
+  ctx.fillStyle = baseG; ctx.beginPath(); ctx.ellipse(0, 4, 15, 8.5, 0, 0, TAU); ctx.fill();
+  const bodyG = ctx.createLinearGradient(-7, -14, 7, -14);
+  bodyG.addColorStop(0, '#fff5de'); bodyG.addColorStop(0.6, '#ead9b8'); bodyG.addColorStop(1, '#9d8e75');
+  ctx.fillStyle = bodyG; ctx.fillRect(-7, -14, 14, 18);
   ctx.fillStyle = col; ctx.fillRect(-7, -8, 14, 6);
   if (p.hasCage) { ctx.strokeStyle = '#e8c468'; ctx.lineWidth = 1.8; ctx.strokeRect(-7, -26, 14, 12); }
   disk(ctx, 0, -18, 4, '#ffd66e');
